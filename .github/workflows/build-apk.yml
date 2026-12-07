@@ -25,12 +25,15 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
-      # 3. GitHub Secret سے google-services.json فائل تیار کرنا (اگر Secret موجود ہو)
+      # 3. محفوظ طریقے سے google-services.json تیار کرنا (اگر Secret موجود ہو)
       - name: Create google-services.json from Secret
-        if: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 != '' }}
+        env:
+          GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
-          mkdir -p app
-          echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 --decode > app/google-services.json
+          if [ -n "$GOOGLE_SERVICES_B64" ]; then
+            mkdir -p app
+            echo "$GOOGLE_SERVICES_B64" | base64 --decode > app/google-services.json
+          fi
 
       # 4. Gradle Wrapper کو چلانے کے قابل بنانا (Permission denied ایرر کا حل)
       - name: Grant execute permission for gradlew
