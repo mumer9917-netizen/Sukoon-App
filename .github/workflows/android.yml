@@ -70,28 +70,42 @@ jobs:
           name: Sukoon-debug-apk
           path: dist/Sukoon-debug.apk
 
-      - name: Build Signed Release APK (if signing secrets exist)
-        if: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
+      - name: Check Release Signing Secrets
+        id: signing
         env:
-          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$KEYSTORE_PATH"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "has_signing=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_signing=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Signed Release APK
+        if: steps.signing.outputs.has_signing == 'true'
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
           ./gradlew :app:assembleRelease
           cp app/build/outputs/apk/release/app-release.apk dist/Sukoon.apk
           rm -f "$KEYSTORE_PATH"
           ls -lh dist/Sukoon.apk
 
       - name: Upload Signed Release APK Artifact
-        if: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
+        if: steps.signing.outputs.has_signing == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Sukoon-release-apk
           path: dist/Sukoon.apk
 
       - name: Publish Signed Release on GitHub (on v* tag)
-        if: startsWith(github.ref, 'refs/tags/v') && secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != ''
+        if: startsWith(github.ref, 'refs/tags/v') && steps.signing.outputs.has_signing == 'true'
         uses: softprops/action-gh-release@v2
         with:
           name: Sukoon ${{ github.ref_name }}
@@ -99,7 +113,7 @@ jobs:
           generate_release_notes: true
 
       - name: Publish Debug Pre-Release on GitHub (on v* tag without release keystore)
-        if: startsWith(github.ref, 'refs/tags/v') && (secrets.KEYSTORE_BASE64 == '' || secrets.STORE_PASSWORD == '' || secrets.KEY_PASSWORD == '')
+        if: startsWith(github.ref, 'refs/tags/v') && steps.signing.outputs.has_signing != 'true'
         uses: softprops/action-gh-release@v2
         with:
           name: Sukoon ${{ github.ref_name }} (Debug APK)
