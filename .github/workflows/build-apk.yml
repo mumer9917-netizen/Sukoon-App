@@ -150,5 +150,13 @@ jobs:
           else
             echo "APK build failed. Check logs." >> $GITHUB_STEP_SUMMARY
           fi
-
+      # 1.5 Remove unused legacy screen files before build
+      - name: Remove Legacy Screens
+        shell: bash
+        run: |
+          rm -f app/src/main/java/com/example/ui/screens/HealthMoodScreen.kt
+          rm -f app/src/main/java/com/example/ui/screens/JournalCareScreen.kt
+          rm -f app/src/main/java/com/example/ui/screens/MotivationCalmScreen.kt
+          echo "Legacy screens removed if present."
+          
           
