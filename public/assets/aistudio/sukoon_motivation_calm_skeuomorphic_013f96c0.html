@@ -1,0 +1,292 @@
+<!DOCTYPE html><html lang="en" dir="ltr" id="app-root"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sukoon — Motivation &amp; Calm (Skeuomorphic)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'canvas': '#E4E9F0',
+            'panel': '#EDF1F6',
+            'panel-raised': '#F4F7FA',
+            'well': '#D6DEE8',
+            'ink': '#111827',
+            'ink-muted': '#475569',
+            'edge-light': '#FFFFFF',
+            'edge-dark': '#C3CDD9',
+            'primary': '#0F766E',
+            'on-primary': '#FFFFFF',
+            'success': '#047857',
+            'warning': '#B45309',
+          },
+          fontFamily: {
+            'headline': ['"Noto Sans"', 'sans-serif'],
+            'title': ['"Noto Sans"', 'sans-serif'],
+            'body': ['"Noto Sans"', 'sans-serif'],
+            'label': ['"Noto Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+          fontSize: {
+            'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-md': ['20px', { lineHeight: '28px', fontWeight: '700' }],
+            'title-md': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+            'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+            'urdu-body': ['16px', { lineHeight: '28px', fontWeight: '500' }],
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'page-margin': '16px',
+          },
+          borderRadius: {
+            'lg': '16px',
+            'xl': '22px',
+            'full': '9999px',
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&amp;family=Noto+Sans+Arabic:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    :root {
+      --skeuo-accent: #0F766E;
+      --skeuo-accent-hi: #14B8A6;
+      --skeuo-accent-lo: #0D5C56;
+    }
+    .skeuo-card {
+      background: linear-gradient(180deg, #F6F8FB 0%, #E7ECF3 100%);
+      border: 1px solid #CFD8E3;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    .skeuo-well {
+      background: linear-gradient(180deg, #D2DBE6 0%, #DFE6EF 100%);
+      border: 1px solid #C2CCD8;
+      box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.8);
+    }
+    .skeuo-btn-raised {
+      background: linear-gradient(180deg, #FFFFFF 0%, #E5EBF2 100%);
+      border: 1px solid #C3CDD9;
+      box-shadow: 0 3px 6px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    .skeuo-btn-raised:active {
+      background: linear-gradient(180deg, #DCE3EC 0%, #EDF1F6 100%);
+      box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.16);
+    }
+    .skeuo-btn-primary {
+      background-color: var(--skeuo-accent);
+      background-image: linear-gradient(180deg, var(--skeuo-accent-hi) 0%, var(--skeuo-accent) 55%, var(--skeuo-accent-lo) 100%);
+      border: 1px solid var(--skeuo-accent-lo);
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    }
+    .skeuo-accent-text { color: var(--skeuo-accent) !important; }
+    .urdu-font { font-family: 'Noto Sans Arabic', 'Noto Sans', sans-serif !important; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-canvas text-ink font-body antialiased">
+
+  <div id="app-shell" class="min-h-[884px] w-full max-w-[430px] mx-auto bg-canvas flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Tactile Header (Shell Parity) -->
+    <header class="sticky top-0 z-20 bg-panel/95 backdrop-blur-md border-b border-edge-dark px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm shadow-sm">
+      <div class="flex flex-col gap-gutter-xs min-w-0">
+        <div class="flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-label-sm skeuo-accent-text" aria-hidden="true">offline_pin</span>
+          <span id="status-badge" class="font-label text-label-sm text-ink-muted" data-design-text-token="label-sm">100% Offline • Local Vault</span>
+        </div>
+        <h1 id="page-title" class="font-headline text-headline-md text-ink text-balance" data-design-text-token="headline-md">
+          Motivation &amp; Calm
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-gutter-xs shrink-0">
+        <button id="lang-toggle" type="button" class="skeuo-btn-raised min-h-[48px] min-w-[48px] px-gutter-md rounded-full text-ink font-label">
+          <span id="lang-label" class="font-label text-label-lg" data-design-text-token="label-lg">اردو</span>
+        </button>
+        <button id="a11y-toggle" type="button" aria-expanded="false" aria-controls="a11y-panel" aria-label="Accessibility Profiles" class="skeuo-btn-raised min-h-[48px] min-w-[48px] inline-flex items-center justify-center rounded-full text-ink">
+          <span class="material-symbols-outlined text-headline-md skeuo-accent-text" aria-hidden="true">accessibility_new</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Accessibility Drawer -->
+    <section id="a11y-panel" hidden aria-label="Accessibility Profiles" class="skeuo-card mx-page-margin mt-gutter-md rounded-xl p-gutter-md flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <h2 class="font-title text-title-md text-ink" data-design-text-token="title-md">Accessibility Profile</h2>
+        <span class="font-label text-label-sm text-ink-muted" data-design-text-token="label-sm">Instant local presets</span>
+      </div>
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <button type="button" class="skeuo-btn-raised min-h-[48px] flex items-center justify-between px-gutter-md rounded-lg text-ink">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Large Text</span>
+          <span class="material-symbols-outlined text-title-md text-ink-muted" aria-hidden="true">format_size</span>
+        </button>
+        <button type="button" class="skeuo-btn-raised min-h-[48px] flex items-center justify-between px-gutter-md rounded-lg text-ink">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">High Contrast</span>
+          <span class="material-symbols-outlined text-title-md text-ink-muted" aria-hidden="true">contrast</span>
+        </button>
+      </div>
+    </section>
+
+    <main class="flex-1 px-page-margin pt-gutter-md pb-gutter-lg flex flex-col gap-gutter-md">
+
+      <!-- Morning / Evening Resilience & Offline TTS Card -->
+      <article class="skeuo-card rounded-xl p-gutter-md flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-xs">
+            <button type="button" aria-pressed="true" class="skeuo-well min-h-[36px] px-gutter-md rounded-full text-ink">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">Morning</span>
+            </button>
+            <button type="button" aria-pressed="false" class="skeuo-btn-raised min-h-[36px] px-gutter-md rounded-full text-ink-muted">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">Evening</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-gutter-xs">
+            <button type="button" aria-label="Save favorite" class="skeuo-btn-raised min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full text-ink-muted">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">bookmark_border</span>
+            </button>
+            <button type="button" aria-label="Share message" class="skeuo-btn-raised min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full text-ink-muted">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">share</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="skeuo-well rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+          <p class="font-headline text-headline-md text-ink text-pretty" data-design-text-token="headline-md">
+            &#34;Every sunrise brings quiet strength. Go at your own pace—patience and consistency are your superpower.&#34;
+          </p>
+          <p class="urdu-font text-urdu-body text-ink-muted text-pretty" dir="rtl" data-design-text-token="urdu-body">
+            ہر نئی صبح ایک نیا حوصلہ لاتی ہے۔ اپنی رفتار سے چلیں، صبر اور مستقل مزاجی آپ کی اصل طاقت ہے۔
+          </p>
+        </div>
+
+        <footer class="flex items-center justify-between gap-gutter-sm">
+          <button type="button" class="skeuo-btn-primary min-h-[48px] flex-1 inline-flex items-center justify-center gap-gutter-xs px-gutter-md rounded-full text-on-primary">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">play_arrow</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Play Offline TTS</span>
+          </button>
+          <div class="flex items-center gap-gutter-xs">
+            <button type="button" class="skeuo-btn-raised min-h-[48px] px-gutter-sm rounded-full text-ink-muted">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">0.75x</span>
+            </button>
+            <button type="button" class="skeuo-well min-h-[48px] px-gutter-sm rounded-full text-ink">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">1.0x</span>
+            </button>
+          </div>
+        </footer>
+      </article>
+
+      <!-- Tactile Breathing Dial & Calm Timer -->
+      <section aria-label="Calm Breathing Timer" class="skeuo-card rounded-xl p-gutter-md flex flex-col items-center gap-gutter-md text-center">
+        <header class="w-full flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-title text-title-md text-ink" data-design-text-token="title-md">Guided Calm Breathing</h2>
+          <span class="font-label text-label-sm skeuo-accent-text" data-design-text-token="label-sm">Audio + Haptics On</span>
+        </header>
+
+        <div class="skeuo-well w-36 h-36 rounded-full p-gutter-sm flex items-center justify-center">
+          <div class="skeuo-card w-full h-full rounded-full flex flex-col items-center justify-center gap-gutter-xs">
+            <span class="font-title text-title-md skeuo-accent-text" data-design-text-token="title-md">Inhale</span>
+            <span class="font-mono text-display-lg-mobile text-ink tabular-nums" data-design-text-token="display-lg-mobile">02:00</span>
+          </div>
+        </div>
+
+        <p class="font-body text-body-md text-ink-muted text-pretty" data-design-text-token="body-md">
+          Breathe in for 4s, hold 4s, exhale slowly for 6s. Gentle vibration marks each phase.
+        </p>
+
+        <div class="w-full grid grid-cols-2 gap-gutter-sm">
+          <button type="button" class="skeuo-btn-primary bg-primary min-h-[48px] inline-flex items-center justify-center gap-gutter-xs px-gutter-md rounded-full text-on-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">air</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Start Calm</span>
+          </button>
+          <button type="button" class="skeuo-btn-raised min-h-[48px] inline-flex items-center justify-center gap-gutter-xs px-gutter-md rounded-full text-ink">
+            <span class="material-symbols-outlined text-title-md skeuo-accent-text" aria-hidden="true">bolt</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">My Wins</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Gentle Weekly Recap -->
+      <section aria-label="Gentle Weekly Recap" class="skeuo-card rounded-xl p-gutter-md flex flex-col gap-gutter-sm">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-title text-title-md text-ink" data-design-text-token="title-md">Gentle Weekly Recap</h2>
+          <span class="font-label text-label-sm text-success" data-design-text-token="label-sm">Steady &amp; Kind</span>
+        </header>
+        <div class="grid grid-cols-3 gap-gutter-sm text-center">
+          <div class="skeuo-well rounded-lg p-gutter-sm flex flex-col gap-gutter-xs">
+            <span class="font-mono text-headline-md text-ink tabular-nums" data-design-text-token="headline-md">6/7</span>
+            <span class="font-label text-label-sm text-ink-muted" data-design-text-token="label-sm">Mood Days</span>
+          </div>
+          <div class="skeuo-well rounded-lg p-gutter-sm flex flex-col gap-gutter-xs">
+            <span class="font-mono text-headline-md text-ink tabular-nums" data-design-text-token="headline-md">92%</span>
+            <span class="font-label text-label-sm text-ink-muted" data-design-text-token="label-sm">Routine</span>
+          </div>
+          <div class="skeuo-well rounded-lg p-gutter-sm flex flex-col gap-gutter-xs">
+            <span class="font-mono text-headline-md text-ink tabular-nums" data-design-text-token="headline-md">5</span>
+            <span class="font-label text-label-sm text-ink-muted" data-design-text-token="label-sm">Calm Days</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Tactile Recessed Bottom Navigation Dock (Active: Motivation) -->
+    <nav aria-label="Primary app navigation" class="sticky bottom-0 w-full z-30 px-page-margin pb-gutter-md pt-gutter-xs bg-gradient-to-t from-canvas via-canvas/95 to-transparent">
+      <div role="tablist" class="skeuo-card grid grid-cols-4 gap-gutter-xs p-gutter-xs rounded-xl">
+        <button role="tab" aria-selected="false" tabindex="-1" class="min-h-[56px] flex flex-col items-center justify-center gap-gutter-xs rounded-lg text-ink-muted">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">home</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Dashboard</span>
+        </button>
+        <button role="tab" aria-selected="true" tabindex="0" class="skeuo-well min-h-[56px] flex flex-col items-center justify-center gap-gutter-xs rounded-lg skeuo-accent-text">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">auto_awesome</span>
+          <span class="font-label text-label-sm text-ink" data-design-text-token="label-sm">Motivation</span>
+        </button>
+        <button role="tab" aria-selected="false" tabindex="-1" class="min-h-[56px] flex flex-col items-center justify-center gap-gutter-xs rounded-lg text-ink-muted">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">favorite</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Health</span>
+        </button>
+        <button role="tab" aria-selected="false" tabindex="-1" class="min-h-[56px] flex flex-col items-center justify-center gap-gutter-xs rounded-lg text-ink-muted">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">book</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Journal</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      var lang = 'en';
+      var root = document.getElementById('app-root');
+      var shell = document.getElementById('app-shell');
+      document.getElementById('lang-toggle').addEventListener('click', function () {
+        lang = lang === 'en' ? 'ur' : 'en';
+        var isUr = lang === 'ur';
+        root.setAttribute('dir', isUr ? 'rtl' : 'ltr');
+        root.setAttribute('lang', lang);
+        shell.classList.toggle('urdu-font', isUr);
+        document.getElementById('lang-label').textContent = isUr ? 'EN' : 'اردو';
+        document.getElementById('page-title').textContent = isUr ? 'حوصلہ اور سکون' : 'Motivation & Calm';
+      });
+      document.getElementById('a11y-toggle').addEventListener('click', function () {
+        var panel = document.getElementById('a11y-panel');
+        var open = this.getAttribute('aria-expanded') === 'true';
+        this.setAttribute('aria-expanded', String(!open));
+        panel.hidden = open;
+      });
+    })();
+  </script>
+
+
+</body></html>

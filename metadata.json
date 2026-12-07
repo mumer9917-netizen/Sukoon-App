@@ -1,0 +1,6 @@
+{
+  "name": "Sukoon",
+  "description": "100% offline-first bilingual (Urdu & English) daily motivation, mental calm, health & wellness, and caregiver handover app for Special Persons.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

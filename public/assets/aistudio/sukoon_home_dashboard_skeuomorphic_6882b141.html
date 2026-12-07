@@ -1,0 +1,353 @@
+<!DOCTYPE html><html lang="en" dir="ltr" id="app-root"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sukoon — Home Dashboard (Skeuomorphic)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'canvas': '#E4E9F0',
+            'panel': '#EDF1F6',
+            'panel-raised': '#F4F7FA',
+            'well': '#D6DEE8',
+            'ink': '#111827',
+            'ink-muted': '#475569',
+            'edge-light': '#FFFFFF',
+            'edge-dark': '#C3CDD9',
+            'primary': '#0F766E',
+            'on-primary': '#FFFFFF',
+            'success': '#047857',
+            'warning': '#B45309',
+          },
+          fontFamily: {
+            'headline': ['"Noto Sans"', 'sans-serif'],
+            'title': ['"Noto Sans"', 'sans-serif'],
+            'body': ['"Noto Sans"', 'sans-serif'],
+            'label': ['"Noto Sans"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace'],
+          },
+          fontSize: {
+            'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-md': ['20px', { lineHeight: '28px', fontWeight: '700' }],
+            'title-md': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+            'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'page-margin': '16px',
+          },
+          borderRadius: {
+            'lg': '16px',
+            'xl': '22px',
+            'full': '9999px',
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&amp;family=Noto+Sans+Arabic:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    :root {
+      --skeuo-accent: #0F766E;
+      --skeuo-accent-hi: #14B8A6;
+      --skeuo-accent-lo: #0D5C56;
+    }
+    .skeuo-card {
+      background: linear-gradient(180deg, #F6F8FB 0%, #E7ECF3 100%);
+      border: 1px solid #CFD8E3;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    .skeuo-well {
+      background: linear-gradient(180deg, #D2DBE6 0%, #DFE6EF 100%);
+      border: 1px solid #C2CCD8;
+      box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.8);
+    }
+    .skeuo-btn-raised {
+      background: linear-gradient(180deg, #FFFFFF 0%, #E5EBF2 100%);
+      border: 1px solid #C3CDD9;
+      box-shadow: 0 3px 6px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    .skeuo-btn-raised:active {
+      background: linear-gradient(180deg, #DCE3EC 0%, #EDF1F6 100%);
+      box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.16);
+    }
+    .skeuo-btn-primary {
+      background: linear-gradient(180deg, var(--skeuo-accent-hi) 0%, var(--skeuo-accent) 55%, var(--skeuo-accent-lo) 100%);
+      border: 1px solid var(--skeuo-accent-lo);
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    }
+    .skeuo-btn-primary:active {
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+    .skeuo-accent-text { color: var(--skeuo-accent) !important; }
+    .skeuo-accent-bar { background: linear-gradient(90deg, var(--skeuo-accent) 0%, var(--skeuo-accent-hi) 100%); }
+    .urdu-font { font-family: 'Noto Sans Arabic', 'Noto Sans', sans-serif !important; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-canvas text-ink font-body antialiased">
+
+  <div id="app-shell" class="min-h-[884px] w-full max-w-[430px] mx-auto bg-canvas flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Tactile Header -->
+    <header class="sticky top-0 z-20 bg-panel/95 backdrop-blur-md border-b border-edge-dark px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm shadow-sm">
+      <div class="flex flex-col gap-gutter-xs min-w-0">
+        <div class="flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-label-sm skeuo-accent-text" aria-hidden="true">offline_pin</span>
+          <span id="status-badge" class="font-label text-label-sm text-ink-muted" data-design-text-token="label-sm">100% Offline • Local Vault</span>
+        </div>
+        <h1 id="greeting-title" class="font-headline text-headline-md text-ink text-balance" data-design-text-token="headline-md">
+          Assalam-o-Alaikum, Tariq
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-gutter-xs shrink-0">
+        <button id="lang-toggle" type="button" class="skeuo-btn-raised min-h-[48px] min-w-[48px] px-gutter-md rounded-full text-ink font-label">
+          <span id="lang-label" class="font-label text-label-lg" data-design-text-token="label-lg">اردو</span>
+        </button>
+        <button id="a11y-toggle" type="button" aria-expanded="false" aria-controls="a11y-panel" aria-label="Accessibility Profiles" class="skeuo-btn-raised min-h-[48px] min-w-[48px] inline-flex items-center justify-center rounded-full text-ink">
+          <span class="material-symbols-outlined text-headline-md skeuo-accent-text" aria-hidden="true">accessibility_new</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Accessibility Drawer -->
+    <section id="a11y-panel" hidden aria-label="Accessibility Profiles" class="skeuo-card mx-page-margin mt-gutter-md rounded-xl p-gutter-md flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <h2 class="font-title text-title-md text-ink" data-design-text-token="title-md">Accessibility Profile</h2>
+        <span class="font-label text-label-sm text-ink-muted" data-design-text-token="label-sm">Instant local presets</span>
+      </div>
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <button type="button" class="skeuo-btn-raised min-h-[48px] flex items-center justify-between px-gutter-md rounded-lg text-ink">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Large Text</span>
+          <span class="material-symbols-outlined text-title-md text-ink-muted" aria-hidden="true">format_size</span>
+        </button>
+        <button type="button" class="skeuo-btn-raised min-h-[48px] flex items-center justify-between px-gutter-md rounded-lg text-ink">
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">High Contrast</span>
+          <span class="material-symbols-outlined text-title-md text-ink-muted" aria-hidden="true">contrast</span>
+        </button>
+      </div>
+    </section>
+
+    <main class="flex-1 px-page-margin pt-gutter-md pb-[108px] flex flex-col gap-gutter-md">
+
+      <!-- Tactile Accent Jewel Picker -->
+      <section aria-label="Theme Accent Color" class="skeuo-card rounded-xl px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+        <span id="accent-label" class="font-label text-label-lg text-ink-muted" data-design-text-token="label-lg">Calm Accent</span>
+        <div class="skeuo-well px-gutter-sm py-gutter-xs rounded-full flex items-center gap-gutter-sm" role="radiogroup" aria-label="Select accent color">
+          <button type="button" data-accent="#0F766E" data-hi="#14B8A6" data-lo="#0D5C56" aria-label="Teal accent" aria-checked="true" role="radio" class="accent-swatch w-7 h-7 rounded-full ring-2 ring-ink ring-offset-2 ring-offset-well" style="background: linear-gradient(145deg, #14B8A6, #0F766E);"></button>
+          <button type="button" data-accent="#6D28D9" data-hi="#8B5CF6" data-lo="#5B21B6" aria-label="Purple accent" aria-checked="false" role="radio" class="accent-swatch w-7 h-7 rounded-full opacity-80 hover:opacity-100" style="background: linear-gradient(145deg, #8B5CF6, #6D28D9);"></button>
+          <button type="button" data-accent="#047857" data-hi="#10B981" data-lo="#065F46" aria-label="Emerald accent" aria-checked="false" role="radio" class="accent-swatch w-7 h-7 rounded-full opacity-80 hover:opacity-100" style="background: linear-gradient(145deg, #10B981, #047857);"></button>
+          <button type="button" data-accent="#B45309" data-hi="#F59E0B" data-lo="#92400E" aria-label="Amber accent" aria-checked="false" role="radio" class="accent-swatch w-7 h-7 rounded-full opacity-80 hover:opacity-100" style="background: linear-gradient(145deg, #F59E0B, #B45309);"></button>
+          <button type="button" data-accent="#0369A1" data-hi="#0EA5E9" data-lo="#075985" aria-label="Cyan accent" aria-checked="false" role="radio" class="accent-swatch w-7 h-7 rounded-full opacity-80 hover:opacity-100" style="background: linear-gradient(145deg, #0EA5E9, #0369A1);"></button>
+        </div>
+      </section>
+
+      <!-- Hero: Daily Resilience & Tactile Instant Boost -->
+      <article class="skeuo-card rounded-xl p-gutter-md flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-title-md skeuo-accent-text" aria-hidden="true">wb_twilight</span>
+            <span id="quote-period" class="font-label text-label-sm skeuo-accent-text" data-design-text-token="label-sm">Morning Resilience</span>
+          </div>
+          <button type="button" class="skeuo-btn-raised min-h-[40px] inline-flex items-center gap-gutter-xs px-gutter-md rounded-full text-ink">
+            <span class="material-symbols-outlined text-title-md skeuo-accent-text" aria-hidden="true">volume_up</span>
+            <span id="tts-label" class="font-label text-label-sm" data-design-text-token="label-sm">Listen</span>
+          </button>
+        </header>
+
+        <div class="skeuo-well rounded-lg p-gutter-md">
+          <p id="quote-text" class="font-headline text-headline-md text-ink text-pretty" data-design-text-token="headline-md">
+            &#34;Small steady steps with patience (Sabr) carry more strength than rushing. You are doing enough today.&#34;
+          </p>
+        </div>
+
+        <footer class="flex items-center gap-gutter-sm">
+          <button id="instant-boost-btn" type="button" class="skeuo-btn-primary min-h-[48px] flex-1 inline-flex items-center justify-center gap-gutter-xs px-gutter-md rounded-full text-on-primary">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">bolt</span>
+            <span id="instant-boost-label" class="font-label text-label-lg" data-design-text-token="label-lg">Instant Boost</span>
+          </button>
+          <button type="button" class="skeuo-btn-raised min-h-[48px] inline-flex items-center justify-center gap-gutter-xs px-gutter-md rounded-full text-ink">
+            <span class="material-symbols-outlined text-title-md skeuo-accent-text" aria-hidden="true">air</span>
+            <span id="calm-btn-label" class="font-label text-label-lg" data-design-text-token="label-lg">Calm 2m</span>
+          </button>
+        </footer>
+      </article>
+
+      <!-- Recessed Gauge Summary Cards -->
+      <section aria-label="Daily Wellness Summary" class="grid grid-cols-2 gap-gutter-md items-stretch">
+        <article class="skeuo-card h-full rounded-xl p-gutter-md flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-xs">
+            <span id="water-title" class="font-title text-title-md text-ink" data-design-text-token="title-md">Water</span>
+            <span class="material-symbols-outlined text-title-md skeuo-accent-text" aria-hidden="true">water_drop</span>
+          </header>
+          <div class="skeuo-well rounded-lg px-gutter-sm py-gutter-xs">
+            <p class="font-mono text-display-lg-mobile text-ink tabular-nums" data-design-text-token="display-lg-mobile">
+              <span id="water-count">5</span><span class="text-body-md text-ink-muted">/8</span>
+            </p>
+            <p id="meal-sub" class="font-label text-label-sm text-ink-muted" data-design-text-token="label-sm">Lunch • 1:30 PM</p>
+          </div>
+          <button id="add-water-btn" type="button" class="skeuo-btn-raised min-h-[48px] w-full inline-flex items-center justify-center gap-gutter-xs rounded-full text-ink">
+            <span class="material-symbols-outlined text-title-md skeuo-accent-text" aria-hidden="true">add</span>
+            <span id="add-water-label" class="font-label text-label-lg" data-design-text-token="label-lg">1 Glass</span>
+          </button>
+        </article>
+
+        <article class="skeuo-card h-full rounded-xl p-gutter-md flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-xs">
+            <span id="week-title" class="font-title text-title-md text-ink" data-design-text-token="title-md">Gentle Week</span>
+            <span class="material-symbols-outlined text-title-md text-success" aria-hidden="true">spa</span>
+          </header>
+          <div class="skeuo-well rounded-lg px-gutter-sm py-gutter-xs">
+            <p class="font-mono text-display-lg-mobile text-ink tabular-nums" data-design-text-token="display-lg-mobile">
+              5<span class="text-body-md text-ink-muted"> days</span>
+            </p>
+            <p class="font-label text-label-sm text-ink-muted" data-design-text-token="label-sm">Rest: 7h 20m</p>
+          </div>
+          <div class="skeuo-well w-full h-4 rounded-full p-gutter-xs">
+            <div class="skeuo-accent-bar h-full w-4/5 rounded-full"></div>
+          </div>
+        </article>
+      </section>
+
+      <!-- One-Tap Tactile Mood Check-In -->
+      <section aria-label="Mood Check-in" class="skeuo-card rounded-xl p-gutter-md flex flex-col gap-gutter-sm">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <h2 id="mood-heading" class="font-title text-title-md text-ink" data-design-text-token="title-md">How are you feeling?</h2>
+          <span id="mood-saved-badge" class="font-label text-label-sm skeuo-accent-text" data-design-text-token="label-sm">Logged: Calm</span>
+        </header>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <button type="button" aria-pressed="true" class="skeuo-well min-h-[48px] inline-flex items-center justify-center gap-gutter-xs px-gutter-md rounded-full text-ink">
+            <span class="material-symbols-outlined text-title-md skeuo-accent-text" aria-hidden="true">spa</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Calm</span>
+          </button>
+          <button type="button" aria-pressed="false" class="skeuo-btn-raised min-h-[48px] inline-flex items-center justify-center gap-gutter-xs px-gutter-md rounded-full text-ink-muted">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">bedtime</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Tired</span>
+          </button>
+          <button type="button" aria-pressed="false" class="skeuo-btn-raised min-h-[48px] inline-flex items-center justify-center gap-gutter-xs px-gutter-md rounded-full text-ink-muted">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">emoji_events</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Determined</span>
+          </button>
+          <button type="button" aria-pressed="false" class="skeuo-btn-raised min-h-[48px] inline-flex items-center justify-center gap-gutter-xs px-gutter-md rounded-full text-ink-muted">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">cyclone</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Overwhelmed</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Upcoming Medication Reminder -->
+      <article class="skeuo-card rounded-xl p-gutter-md flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="skeuo-well min-h-[44px] min-w-[44px] rounded-lg flex items-center justify-center">
+              <span class="material-symbols-outlined text-headline-md skeuo-accent-text" aria-hidden="true">medication</span>
+            </div>
+            <div>
+              <h2 class="font-title text-title-md text-ink" data-design-text-token="title-md">Vitamin D Dose</h2>
+              <p class="font-body text-body-md text-ink-muted" data-design-text-token="body-md">Take after lunch with water</p>
+            </div>
+          </div>
+          <span class="font-mono text-label-lg text-warning tabular-nums shrink-0" data-design-text-token="label-lg">01:00 PM</span>
+        </header>
+        <footer class="flex items-center gap-gutter-sm">
+          <button type="button" class="skeuo-btn-primary min-h-[48px] flex-1 inline-flex items-center justify-center gap-gutter-xs px-gutter-md rounded-full text-on-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Mark Taken</span>
+          </button>
+          <button type="button" aria-label="Play audio reminder" class="skeuo-btn-raised min-h-[48px] min-w-[48px] inline-flex items-center justify-center rounded-full text-ink">
+            <span class="material-symbols-outlined text-title-md skeuo-accent-text" aria-hidden="true">notifications_active</span>
+          </button>
+        </footer>
+      </article>
+
+    </main>
+
+    <!-- Tactile Recessed Bottom Navigation Dock -->
+    <nav aria-label="Primary app navigation" class="sticky bottom-0 w-full z-30 px-page-margin pb-gutter-md pt-gutter-xs bg-gradient-to-t from-canvas via-canvas/95 to-transparent">
+      <div role="tablist" class="skeuo-card grid grid-cols-4 gap-gutter-xs p-gutter-xs rounded-xl">
+        <button role="tab" aria-selected="true" tabindex="0" class="skeuo-well min-h-[56px] flex flex-col items-center justify-center gap-gutter-xs rounded-lg skeuo-accent-text">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true" style="font-variation-settings: &#39;FILL&#39; 1;">home</span>
+          <span class="font-label text-label-sm text-ink" data-design-text-token="label-sm">Dashboard</span>
+        </button>
+        <button role="tab" aria-selected="false" tabindex="-1" class="min-h-[56px] flex flex-col items-center justify-center gap-gutter-xs rounded-lg text-ink-muted">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">auto_awesome</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Motivation</span>
+        </button>
+        <button role="tab" aria-selected="false" tabindex="-1" class="min-h-[56px] flex flex-col items-center justify-center gap-gutter-xs rounded-lg text-ink-muted">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">favorite</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Health</span>
+        </button>
+        <button role="tab" aria-selected="false" tabindex="-1" class="min-h-[56px] flex flex-col items-center justify-center gap-gutter-xs rounded-lg text-ink-muted">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">book</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Journal</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      var lang = 'en';
+      var root = document.getElementById('app-root');
+      var shell = document.getElementById('app-shell');
+
+      document.getElementById('lang-toggle').addEventListener('click', function () {
+        lang = lang === 'en' ? 'ur' : 'en';
+        var isUr = lang === 'ur';
+        root.setAttribute('dir', isUr ? 'rtl' : 'ltr');
+        root.setAttribute('lang', lang);
+        shell.classList.toggle('urdu-font', isUr);
+        document.getElementById('lang-label').textContent = isUr ? 'EN' : 'اردو';
+        document.getElementById('greeting-title').textContent = isUr ? 'السلام علیکم، طارق' : 'Assalam-o-Alaikum, Tariq';
+        document.getElementById('status-badge').textContent = isUr ? 'مکمل آف لائن • محفوظ ڈیٹا' : '100% Offline • Local Vault';
+        document.getElementById('accent-label').textContent = isUr ? 'پسندیدہ رنگ' : 'Calm Accent';
+        document.getElementById('instant-boost-label').textContent = isUr ? 'فوری حوصلہ' : 'Instant Boost';
+      });
+
+      document.getElementById('a11y-toggle').addEventListener('click', function () {
+        var panel = document.getElementById('a11y-panel');
+        var open = this.getAttribute('aria-expanded') === 'true';
+        this.setAttribute('aria-expanded', String(!open));
+        panel.hidden = open;
+      });
+
+      document.querySelectorAll('.accent-swatch').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.documentElement.style.setProperty('--skeuo-accent', btn.getAttribute('data-accent'));
+          document.documentElement.style.setProperty('--skeuo-accent-hi', btn.getAttribute('data-hi'));
+          document.documentElement.style.setProperty('--skeuo-accent-lo', btn.getAttribute('data-lo'));
+          document.querySelectorAll('.accent-swatch').forEach(function (s) {
+            s.setAttribute('aria-checked', 'false');
+            s.classList.remove('ring-2', 'ring-ink', 'ring-offset-2', 'ring-offset-well');
+            s.classList.add('opacity-80');
+          });
+          btn.setAttribute('aria-checked', 'true');
+          btn.classList.remove('opacity-80');
+          btn.classList.add('ring-2', 'ring-ink', 'ring-offset-2', 'ring-offset-well');
+        });
+      });
+
+      document.getElementById('add-water-btn').addEventListener('click', function () {
+        var el = document.getElementById('water-count');
+        var n = parseInt(el.textContent, 10);
+        if (n < 12) el.textContent = String(n + 1);
+      });
+    })();
+  </script>
+
+
+</body></html>
