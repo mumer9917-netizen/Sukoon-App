@@ -35,15 +35,31 @@ jobs:
             echo "$GOOGLE_SERVICES_B64" | base64 --decode > app/google-services.json
           fi
 
-      # 4. Gradle Wrapper کو چلانے کے قابل بنانا (Permission denied ایرر کا حل)
+      # 4. اگر app/debug.keystore موجود نہ ہو تو عارضی Debug Keystore بنانا
+      - name: Ensure app/debug.keystore exists
+        run: |
+          mkdir -p app
+          if [ ! -f "app/debug.keystore" ]; then
+            keytool -genkeypair \
+              -keystore app/debug.keystore \
+              -storepass android \
+              -keypass android \
+              -alias androiddebugkey \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      # 5. Gradle Wrapper کو چلانے کے قابل بنانا (Permission denied ایرر کا حل)
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # 5. بلڈ چلانا اور APK تیار کرنا
+      # 6. بلڈ چلانا اور APK تیار کرنا
       - name: Assemble Debug APK
         run: ./gradlew assembleDebug --stacktrace
 
-      # 6. تیار شدہ APK کو ڈاؤن لوڈ کے لیے محفوظ کرنا
+      # 7. تیار شدہ APK کو ڈاؤن لوڈ کے لیے محفوظ کرنا
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
