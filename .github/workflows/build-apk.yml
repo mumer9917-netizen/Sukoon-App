@@ -25,15 +25,22 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
-      # 3. Gradle Wrapper کو چلانے کے قابل بنانا (Permission denied ایرر کا حل)
+      # 3. GitHub Secret سے google-services.json فائل تیار کرنا (اگر Secret موجود ہو)
+      - name: Create google-services.json from Secret
+        if: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 != '' }}
+        run: |
+          mkdir -p app
+          echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" | base64 --decode > app/google-services.json
+
+      # 4. Gradle Wrapper کو چلانے کے قابل بنانا (Permission denied ایرر کا حل)
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # 4. بلڈ چلانا اور APK تیار کرنا
+      # 5. بلڈ چلانا اور APK تیار کرنا
       - name: Assemble Debug APK
         run: ./gradlew assembleDebug --stacktrace
 
-      # 5. تیار شدہ APK کو ڈاؤن لوڈ کے لیے محفوظ کرنا
+      # 6. تیار شدہ APK کو ڈاؤن لوڈ کے لیے محفوظ کرنا
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
