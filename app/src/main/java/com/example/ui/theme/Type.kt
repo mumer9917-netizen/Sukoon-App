@@ -10,14 +10,15 @@ import com.example.R
 
 val NotoSansFamily = FontFamily(Font(R.font.noto_sans, FontWeight.Normal))
 
-// Standard clean Urdu font (Noto Sans Arabic - NOT Jameel Noori Nastaleeq)
-val NotoSansArabicFamily = FontFamily(Font(R.font.noto_sans_arabic, FontWeight.Normal))
+// Authentic Noto Nastaliq Urdu font for Urdu script with generous vertical lineHeight
+val NotoNastaliqUrduFamily = FontFamily(Font(R.font.noto_nastaliq_urdu, FontWeight.Normal))
 
 val SourceCodeProFamily = FontFamily(Font(R.font.source_code_pro, FontWeight.Medium))
 
 fun buildSukoonTypography(isUrdu: Boolean, largeText: Boolean): Typography {
-  val scale = if (largeText) 1.18f else 1.0f
-  val baseFamily = if (isUrdu) NotoSansArabicFamily else NotoSansFamily
+  val scale = if (largeText) 1.16f else 1.0f
+  val baseFamily = if (isUrdu) NotoNastaliqUrduFamily else NotoSansFamily
+  val lineMultiplier = if (isUrdu) 1.9f else 1.4f
 
   return Typography(
     displaySmall =
@@ -33,36 +34,36 @@ fun buildSukoonTypography(isUrdu: Boolean, largeText: Boolean): Typography {
       TextStyle(
         fontFamily = baseFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = (20f * scale).sp,
-        lineHeight = (if (isUrdu) 32f else 28f * scale).sp,
+        fontSize = (19f * scale).sp,
+        lineHeight = (19f * scale * lineMultiplier).sp,
       ),
     titleMedium =
       TextStyle(
         fontFamily = baseFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = (16f * scale).sp,
-        lineHeight = (if (isUrdu) 26f else 24f * scale).sp,
+        lineHeight = (16f * scale * lineMultiplier).sp,
       ),
     bodyMedium =
       TextStyle(
         fontFamily = baseFamily,
         fontWeight = FontWeight.Normal,
         fontSize = (14f * scale).sp,
-        lineHeight = (if (isUrdu) 24f else 22f * scale).sp,
+        lineHeight = (14f * scale * lineMultiplier).sp,
       ),
     labelLarge =
       TextStyle(
         fontFamily = baseFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = (14f * scale).sp,
-        lineHeight = (20f * scale).sp,
+        fontSize = (13.5f * scale).sp,
+        lineHeight = (13.5f * scale * (if (isUrdu) 1.75f else 1.35f)).sp,
       ),
     labelSmall =
       TextStyle(
         fontFamily = baseFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = (12f * scale).sp,
-        lineHeight = (16f * scale).sp,
+        fontSize = (11.5f * scale).sp,
+        lineHeight = (11.5f * scale * (if (isUrdu) 1.65f else 1.3f)).sp,
       ),
   )
 }

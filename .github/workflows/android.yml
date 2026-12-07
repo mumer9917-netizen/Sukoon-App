@@ -1,4 +1,4 @@
-name: Android APK Build & Release
+name: Sukoon Android APK Build & Release
 
 on:
   push:
@@ -10,12 +10,13 @@ on:
 
 jobs:
   build:
+    name: Build Sukoon APK
     runs-on: ubuntu-latest
     permissions:
       contents: write
 
     steps:
-      - name: Checkout source
+      - name: Checkout source code
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
@@ -23,24 +24,45 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: 'gradle'
 
-      - name: Setup Android SDK
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare Debug Keystore
+        run: |
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              base64 -d debug.keystore.base64 > debug.keystore
+            else
+              keytool -genkeypair -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+
       - name: Validate Gradle Wrapper
-        run: chmod +x gradlew && ./gradlew --version
+        run: |
+          chmod +x gradlew
+          ./gradlew --version
 
       - name: Run Unit Tests
         run: ./gradlew :app:testDebugUnitTest
 
-      - name: Build Debug APK
+      - name: Build Sukoon Debug APK
         run: ./gradlew :app:assembleDebug
 
-      - name: Rename Debug APK
+      - name: Prepare Debug APK Output
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk dist/Sukoon-debug.apk
+          ls -lh dist/Sukoon-debug.apk
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
@@ -48,10 +70,10 @@ jobs:
           name: Sukoon-debug-apk
           path: dist/Sukoon-debug.apk
 
-      - name: Build Signed Release APK (when secrets configured)
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+      - name: Build Signed Release APK (if signing secrets exist)
+        if: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
         env:
-          KEYSTORE_PATH: ${{ github.workspace }}/release-upload.jks
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
@@ -59,17 +81,29 @@ jobs:
           ./gradlew :app:assembleRelease
           cp app/build/outputs/apk/release/app-release.apk dist/Sukoon.apk
           rm -f "$KEYSTORE_PATH"
+          ls -lh dist/Sukoon.apk
 
-      - name: Upload Release APK Artifact
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+      - name: Upload Signed Release APK Artifact
+        if: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: Sukoon-release-apk
           path: dist/Sukoon.apk
 
-      - name: Publish GitHub Release on Tag
-        if: startsWith(github.ref, 'refs/tags/v') && secrets.KEYSTORE_BASE64 != ''
+      - name: Publish Signed Release on GitHub (on v* tag)
+        if: startsWith(github.ref, 'refs/tags/v') && secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != ''
         uses: softprops/action-gh-release@v2
         with:
+          name: Sukoon ${{ github.ref_name }}
           files: dist/Sukoon.apk
+          generate_release_notes: true
+
+      - name: Publish Debug Pre-Release on GitHub (on v* tag without release keystore)
+        if: startsWith(github.ref, 'refs/tags/v') && (secrets.KEYSTORE_BASE64 == '' || secrets.STORE_PASSWORD == '' || secrets.KEY_PASSWORD == '')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Sukoon ${{ github.ref_name }} (Debug APK)
+          body: "Debug APK build for testing (no release signing secrets configured)."
+          prerelease: true
+          files: dist/Sukoon-debug.apk
           generate_release_notes: true

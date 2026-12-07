@@ -49,9 +49,6 @@ interface SukoonDao {
   @Query("SELECT * FROM small_steps WHERE dateKey = :dateKey ORDER BY id ASC")
   fun observeSmallStepsByDate(dateKey: String): Flow<List<SmallStepEntity>>
 
-  @Query("SELECT * FROM small_steps ORDER BY id ASC")
-  suspend fun getAllSmallStepsSnapshot(): List<SmallStepEntity>
-
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   suspend fun insertSmallStep(entity: SmallStepEntity)
 
@@ -67,6 +64,9 @@ interface SukoonDao {
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   suspend fun insertJournalEntry(entity: JournalEntryEntity)
 
+  @Update
+  suspend fun updateJournalEntry(entity: JournalEntryEntity)
+
   @Query("DELETE FROM journal_entries WHERE id = :id")
   suspend fun deleteJournalEntryById(id: Long)
 
@@ -81,13 +81,4 @@ interface SukoonDao {
 
   @Query("DELETE FROM favorite_quotes WHERE quoteId = :quoteId")
   suspend fun deleteFavoriteQuote(quoteId: String)
-
-  @Query("SELECT * FROM caregiver_profile WHERE id = 1 LIMIT 1")
-  fun observeCaregiverProfile(): Flow<CaregiverProfileEntity?>
-
-  @Query("SELECT * FROM caregiver_profile WHERE id = 1 LIMIT 1")
-  suspend fun getCaregiverProfileSnapshot(): CaregiverProfileEntity?
-
-  @Insert(onConflict = OnConflictStrategy.REPLACE)
-  suspend fun upsertCaregiverProfile(entity: CaregiverProfileEntity)
 }

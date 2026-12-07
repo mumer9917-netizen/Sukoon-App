@@ -10,16 +10,25 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.OfflinePin
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.UploadFile
@@ -27,11 +36,15 @@ import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,11 +56,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.content.AppStrings
+import com.example.data.content.PrivacyPolicyContent
 import com.example.data.local.AccentOption
+import com.example.data.local.AccessibilityCategory
 import com.example.data.local.SukoonDatabase
 import com.example.data.local.SurfaceMode
 import com.example.ui.theme.AccentJewelPicker
@@ -57,12 +73,17 @@ import com.example.ui.theme.SukoonPrimaryButton
 import com.example.ui.theme.SukoonRaisedButton
 import com.example.ui.theme.SukoonWell
 import com.example.ui.viewmodel.SukoonUiState
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
   state: SukoonUiState,
   strings: AppStrings,
+  onSaveProfile: (name: String, dob: String, healthNote: String, category: AccessibilityCategory) -> Unit,
   onSelectSurfaceMode: (SurfaceMode) -> Unit,
   onSelectAccent: (AccentOption) -> Unit,
   onToggleLanguage: () -> Unit,
@@ -75,6 +96,7 @@ fun SettingsScreen(
   onDisablePin: () -> Unit,
   buildBackupJson: suspend () -> String,
   onRestoreBackupJson: (String) -> Unit,
+  onResetAllData: () -> Unit,
   onShowStatus: (String) -> Unit,
 ) {
   val tokens = LocalSukoonTokens.current
@@ -82,7 +104,11 @@ fun SettingsScreen(
   val isUrdu = prefs.isUrdu
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
+
+  var showEditProfileDialog by remember { mutableStateOf(false) }
   var showSetPinDialog by remember { mutableStateOf(false) }
+  var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
+  var showResetConfirmDialog by remember { mutableStateOf(false) }
 
   val exportLauncher =
     rememberLauncherForActivityResult(
@@ -136,7 +162,7 @@ fun SettingsScreen(
       }
     }
 
-    // 1. Brand Logo & App Identity Card
+    // 1. Brand Logo & Profile Overview Card
     SukoonCard {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -145,22 +171,22 @@ fun SettingsScreen(
       ) {
         Image(
           painter = painterResource(id = R.drawable.img_sukoon_logo_1796648302744),
-          contentDescription = strings.aboutSukoon,
+          contentDescription = "Sukoon",
           contentScale = ContentScale.Crop,
           modifier =
             Modifier
-              .size(64.dp)
+              .size(60.dp)
               .clip(RoundedCornerShape(16.dp))
               .border(1.dp, tokens.cardBorder, RoundedCornerShape(16.dp)),
         )
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
           Text(
-            text = strings.aboutSukoon,
+            text = "Sukoon • سکون",
             style = MaterialTheme.typography.titleMedium,
             color = tokens.ink,
           )
           Text(
-            text = strings.appVersionLabel,
+            text = strings.companionTagline,
             style = MaterialTheme.typography.labelSmall,
             color = tokens.inkMuted,
           )
@@ -168,7 +194,77 @@ fun SettingsScreen(
       }
     }
 
-    // 2. Light Mode / Dark Mode / High Contrast Selector
+    // 2. Personal Profile & Accessibility Category (Editable Anytime)
+    SukoonCard {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Icon(
+            imageVector = Icons.Filled.Person,
+            contentDescription = null,
+            tint = tokens.accentText,
+            modifier = Modifier.size(20.dp),
+          )
+          Text(
+            text = strings.profileSection,
+            style = MaterialTheme.typography.titleMedium,
+            color = tokens.ink,
+          )
+        }
+        SukoonRaisedButton(
+          onClick = { showEditProfileDialog = true },
+          testTagName = "settings_edit_profile_button",
+        ) {
+          Icon(
+            imageVector = Icons.Filled.Edit,
+            contentDescription = strings.editProfile,
+            tint = tokens.accentText,
+            modifier = Modifier.size(16.dp),
+          )
+          Spacer(modifier = Modifier.width(6.dp))
+          Text(
+            text = strings.editProfile,
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.ink,
+          )
+        }
+      }
+
+      SukoonWell(modifier = Modifier.fillMaxWidth()) {
+        Text(
+          text = "${strings.fullNameLabel}: ${prefs.userName}",
+          style = MaterialTheme.typography.bodyMedium,
+          color = tokens.ink,
+        )
+        if (prefs.userDob.isNotBlank()) {
+          Text(
+            text = "${strings.dobLabel}: ${prefs.userDob}",
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.inkMuted,
+          )
+        }
+        Text(
+          text = "${strings.tailoredForPrefix} ${strings.categoryTitle(prefs.accessibilityCategory)}",
+          style = MaterialTheme.typography.labelSmall,
+          color = tokens.accentText,
+        )
+        if (prefs.healthConditionNote.isNotBlank()) {
+          Text(
+            text = "${strings.healthConditionLabel}: ${prefs.healthConditionNote}",
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.inkMuted,
+          )
+        }
+      }
+    }
+
+    // 3. Light / Dark / High Contrast Theme & Accent
     SukoonCard {
       Text(
         text = strings.appearanceSection,
@@ -256,21 +352,19 @@ fun SettingsScreen(
       }
     }
 
-    // 3. Accent Color Jewel Picker
     AccentJewelPicker(
       strings = strings,
       selected = prefs.accent,
       onSelect = onSelectAccent,
     )
 
-    // 4. Language & Accessibility Profile
+    // 4. Language & Accessibility Options
     SukoonCard {
       Text(
-        text = strings.a11yTitle,
+        text = strings.languageSection,
         style = MaterialTheme.typography.titleMedium,
         color = tokens.ink,
       )
-
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -307,6 +401,12 @@ fun SettingsScreen(
           )
         }
       }
+
+      Text(
+        text = strings.accessibilitySection,
+        style = MaterialTheme.typography.titleMedium,
+        color = tokens.ink,
+      )
 
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -351,15 +451,6 @@ fun SettingsScreen(
           )
         }
       }
-    }
-
-    // 5. Voice & Sensory Feedback
-    SukoonCard {
-      Text(
-        text = strings.voiceAndFeedback,
-        style = MaterialTheme.typography.titleMedium,
-        color = tokens.ink,
-      )
 
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -433,13 +524,51 @@ fun SettingsScreen(
       }
     }
 
-    // 6. Privacy PIN Lock & Local Backup
+    // 5. Privacy & Local Backup (Offline storage badge moved neatly here)
     SukoonCard {
       Text(
-        text = strings.privacyAndBackup,
+        text = strings.privacyBackupSection,
         style = MaterialTheme.typography.titleMedium,
         color = tokens.ink,
       )
+
+      SukoonWell(modifier = Modifier.fillMaxWidth()) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Icon(
+            imageVector = Icons.Filled.OfflinePin,
+            contentDescription = null,
+            tint = tokens.accentText,
+            modifier = Modifier.size(20.dp),
+          )
+          Text(
+            text = strings.offlinePrivacyInfo,
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.ink,
+          )
+        }
+      }
+
+      SukoonRaisedButton(
+        onClick = { showPrivacyPolicyDialog = true },
+        testTagName = "settings_view_privacy_policy",
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Icon(
+          imageVector = Icons.Filled.Policy,
+          contentDescription = null,
+          tint = tokens.accentText,
+          modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+          text = strings.viewPrivacyPolicy,
+          style = MaterialTheme.typography.labelLarge,
+          color = tokens.ink,
+        )
+      }
 
       SukoonRaisedButton(
         onClick = {
@@ -482,8 +611,8 @@ fun SettingsScreen(
           )
           Spacer(modifier = Modifier.width(6.dp))
           Text(
-            text = strings.backupRestore,
-            style = MaterialTheme.typography.labelLarge,
+            text = strings.exportBackup,
+            style = MaterialTheme.typography.labelSmall,
             color = tokens.onPrimary,
           )
         }
@@ -507,9 +636,161 @@ fun SettingsScreen(
           )
         }
       }
+
+      SukoonRaisedButton(
+        onClick = { showResetConfirmDialog = true },
+        testTagName = "settings_reset_all_data",
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Icon(
+          imageVector = Icons.Filled.DeleteForever,
+          contentDescription = strings.resetAllData,
+          tint = tokens.warning,
+          modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+          text = strings.resetAllData,
+          style = MaterialTheme.typography.labelLarge,
+          color = tokens.warning,
+        )
+      }
     }
   }
 
+  // Edit Profile Dialog
+  if (showEditProfileDialog) {
+    var editName by remember { mutableStateOf(prefs.userName) }
+    var editDob by remember { mutableStateOf(prefs.userDob) }
+    var editHealthNote by remember { mutableStateOf(prefs.healthConditionNote) }
+    var editCategory by remember { mutableStateOf(prefs.accessibilityCategory) }
+    var showDobPicker by remember { mutableStateOf(false) }
+
+    AlertDialog(
+      onDismissRequest = { showEditProfileDialog = false },
+      title = { Text(strings.editProfile) },
+      text = {
+        Column(
+          modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+          verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          OutlinedTextField(
+            value = editName,
+            onValueChange = { editName = it },
+            label = { Text(strings.fullNameLabel) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+          )
+          SukoonRaisedButton(
+            onClick = { showDobPicker = true },
+            selected = editDob.isNotBlank(),
+            modifier = Modifier.fillMaxWidth(),
+          ) {
+            Icon(
+              imageVector = Icons.Filled.CalendarMonth,
+              contentDescription = strings.dobLabel,
+              tint = tokens.accentText,
+              modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+              text = editDob.ifBlank { strings.dobSelectHint },
+              style = MaterialTheme.typography.bodyMedium,
+              color = tokens.ink,
+            )
+          }
+          OutlinedTextField(
+            value = editHealthNote,
+            onValueChange = { editHealthNote = it },
+            label = { Text(strings.healthConditionLabel) },
+            placeholder = { Text(strings.healthConditionHint) },
+            minLines = 2,
+            maxLines = 3,
+            modifier = Modifier.fillMaxWidth(),
+          )
+          Text(
+            text = strings.categoryHeading,
+            style = MaterialTheme.typography.labelLarge,
+          )
+          AccessibilityCategorySelector(
+            strings = strings,
+            selected = editCategory,
+            onSelect = { editCategory = it },
+          )
+        }
+      },
+      confirmButton = {
+        TextButton(
+          enabled = editName.trim().isNotEmpty(),
+          onClick = {
+            onSaveProfile(editName, editDob, editHealthNote, editCategory)
+            showEditProfileDialog = false
+          },
+        ) {
+          Text(strings.save)
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { showEditProfileDialog = false }) { Text(strings.cancel) }
+      },
+    )
+
+    if (showDobPicker) {
+      val pickerState = rememberDatePickerState()
+      DatePickerDialog(
+        onDismissRequest = { showDobPicker = false },
+        confirmButton = {
+          TextButton(
+            onClick = {
+              pickerState.selectedDateMillis?.let { millis ->
+                editDob = SimpleDateFormat("dd MMM yyyy", Locale.US).format(Date(millis))
+              }
+              showDobPicker = false
+            }
+          ) {
+            Text(strings.save)
+          }
+        },
+        dismissButton = {
+          TextButton(onClick = { showDobPicker = false }) { Text(strings.cancel) }
+        },
+      ) {
+        DatePicker(state = pickerState)
+      }
+    }
+  }
+
+  // View Privacy Policy Dialog
+  if (showPrivacyPolicyDialog) {
+    AlertDialog(
+      onDismissRequest = { showPrivacyPolicyDialog = false },
+      title = { Text(strings.privacySubtitle) },
+      text = {
+        Column(
+          modifier = Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
+          verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          PrivacyPolicyContent.sections.forEach { sec ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+              Text(
+                text = if (isUrdu) sec.titleUr else sec.titleEn,
+                style = MaterialTheme.typography.titleMedium,
+              )
+              Text(
+                text = if (isUrdu) sec.bodyUr else sec.bodyEn,
+                style = MaterialTheme.typography.bodyMedium,
+              )
+            }
+          }
+        }
+      },
+      confirmButton = {
+        TextButton(onClick = { showPrivacyPolicyDialog = false }) { Text(strings.save) }
+      },
+    )
+  }
+
+  // Set 4-Digit PIN Dialog
   if (showSetPinDialog) {
     var pinInput by remember { mutableStateOf("") }
     AlertDialog(
@@ -543,6 +824,28 @@ fun SettingsScreen(
       },
       dismissButton = {
         TextButton(onClick = { showSetPinDialog = false }) { Text(strings.cancel) }
+      },
+    )
+  }
+
+  // Clear / Reset All Data Confirmation Dialog
+  if (showResetConfirmDialog) {
+    AlertDialog(
+      onDismissRequest = { showResetConfirmDialog = false },
+      title = { Text(strings.resetConfirmTitle) },
+      text = { Text(strings.resetConfirmBody) },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            showResetConfirmDialog = false
+            onResetAllData()
+          }
+        ) {
+          Text(strings.resetConfirmAction, color = tokens.warning)
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { showResetConfirmDialog = false }) { Text(strings.cancel) }
       },
     )
   }

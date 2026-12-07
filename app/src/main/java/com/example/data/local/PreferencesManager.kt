@@ -25,7 +25,20 @@ enum class SurfaceMode(val key: String) {
   HIGH_CONTRAST("HIGH_CONTRAST"),
 }
 
+enum class AccessibilityCategory(val key: String) {
+  BLIND_LOW_VISION("BLIND_LOW_VISION"),
+  DEAF_HARD_OF_HEARING("DEAF_HARD_OF_HEARING"),
+  PHYSICAL_WHEELCHAIR("PHYSICAL_WHEELCHAIR"),
+  GENERAL("GENERAL"),
+}
+
 data class SukoonPreferences(
+  val privacyAccepted: Boolean = false,
+  val profileCompleted: Boolean = false,
+  val userName: String = "",
+  val userDob: String = "",
+  val healthConditionNote: String = "",
+  val accessibilityCategory: AccessibilityCategory = AccessibilityCategory.GENERAL,
   val isUrdu: Boolean = false,
   val accent: AccentOption = AccentOption.TEAL,
   val surfaceMode: SurfaceMode = SurfaceMode.AMOLED_GLASS,
@@ -41,6 +54,12 @@ data class SukoonPreferences(
 class PreferencesManager(private val context: Context) {
 
   private object Keys {
+    val PRIVACY_ACCEPTED = booleanPreferencesKey("privacy_accepted")
+    val PROFILE_COMPLETED = booleanPreferencesKey("profile_completed")
+    val USER_NAME = stringPreferencesKey("user_name")
+    val USER_DOB = stringPreferencesKey("user_dob")
+    val HEALTH_CONDITION_NOTE = stringPreferencesKey("health_condition_note")
+    val ACCESSIBILITY_CATEGORY = stringPreferencesKey("accessibility_category")
     val IS_URDU = booleanPreferencesKey("is_urdu")
     val ACCENT = stringPreferencesKey("accent")
     val SURFACE_MODE = stringPreferencesKey("surface_mode")
@@ -57,7 +76,16 @@ class PreferencesManager(private val context: Context) {
     context.dataStore.data.map { prefs ->
       val accentStr = prefs[Keys.ACCENT] ?: AccentOption.TEAL.key
       val surfaceStr = prefs[Keys.SURFACE_MODE] ?: SurfaceMode.AMOLED_GLASS.key
+      val categoryStr = prefs[Keys.ACCESSIBILITY_CATEGORY] ?: AccessibilityCategory.GENERAL.key
       SukoonPreferences(
+        privacyAccepted = prefs[Keys.PRIVACY_ACCEPTED] ?: false,
+        profileCompleted = prefs[Keys.PROFILE_COMPLETED] ?: false,
+        userName = prefs[Keys.USER_NAME] ?: "",
+        userDob = prefs[Keys.USER_DOB] ?: "",
+        healthConditionNote = prefs[Keys.HEALTH_CONDITION_NOTE] ?: "",
+        accessibilityCategory =
+          AccessibilityCategory.entries.firstOrNull { it.key == categoryStr }
+            ?: AccessibilityCategory.GENERAL,
         isUrdu = prefs[Keys.IS_URDU] ?: false,
         accent = AccentOption.entries.firstOrNull { it.key == accentStr } ?: AccentOption.TEAL,
         surfaceMode =
@@ -71,6 +99,37 @@ class PreferencesManager(private val context: Context) {
         ttsSpeed = prefs[Keys.TTS_SPEED] ?: 1.0f,
       )
     }
+
+  suspend fun setPrivacyAccepted(accepted: Boolean) {
+    context.dataStore.edit { it[Keys.PRIVACY_ACCEPTED] = accepted }
+  }
+
+  suspend fun saveUserProfile(
+    name: String,
+    dob: String,
+    healthNote: String,
+    category: AccessibilityCategory,
+  ) {
+    context.dataStore.edit {
+      it[Keys.USER_NAME] = name.trim()
+      it[Keys.USER_DOB] = dob.trim()
+      it[Keys.HEALTH_CONDITION_NOTE] = healthNote.trim()
+      it[Keys.ACCESSIBILITY_CATEGORY] = category.key
+      it[Keys.PROFILE_COMPLETED] = true
+      // Smart accessibility defaults based on chosen category
+      when (category) {
+        AccessibilityCategory.BLIND_LOW_VISION -> {
+          it[Keys.LARGE_TEXT] = true
+          it[Keys.AUDIO_FEEDBACK] = true
+        }
+        AccessibilityCategory.DEAF_HARD_OF_HEARING -> {
+          it[Keys.AUDIO_FEEDBACK] = false
+          it[Keys.HAPTIC_FEEDBACK] = true
+        }
+        else -> Unit
+      }
+    }
+  }
 
   suspend fun setUrdu(isUrdu: Boolean) {
     context.dataStore.edit { it[Keys.IS_URDU] = isUrdu }
@@ -109,5 +168,9 @@ class PreferencesManager(private val context: Context) {
 
   suspend fun setTtsSpeed(speed: Float) {
     context.dataStore.edit { it[Keys.TTS_SPEED] = speed }
+  }
+
+  suspend fun resetAllPreferences() {
+    context.dataStore.edit { it.clear() }
   }
 }

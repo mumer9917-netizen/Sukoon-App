@@ -6,15 +6,15 @@ import androidx.room.PrimaryKey
 @Entity(tableName = "daily_wellness")
 data class DailyWellnessEntity(
   @PrimaryKey val dateKey: String, // yyyy-MM-dd
-  val waterGlasses: Int = 5,
+  val waterGlasses: Int = 0,
   val targetWaterGlasses: Int = 8,
-  val nashtaDone: Boolean = true,
+  val nashtaDone: Boolean = false,
   val lunchDone: Boolean = false,
   val dinnerDone: Boolean = false,
-  val sleepMinutes: Int = 440, // 7h 20m
+  val sleepMinutes: Int = 420,
   val stretchMinutes: Int = 0,
-  val moodKey: String = "CALM", // CALM, TIRED, DETERMINED, OVERWHELMED
-  val calmSessionsCompleted: Int = 1,
+  val moodKey: String = "CALM",
+  val calmSessionsCompleted: Int = 0,
   val updatedAt: Long = System.currentTimeMillis(),
 )
 
@@ -30,12 +30,9 @@ data class MoodCheckInEntity(
 @Entity(tableName = "medication_reminders")
 data class MedicationReminderEntity(
   @PrimaryKey(autoGenerate = true) val id: Long = 0,
-  val titleEn: String,
-  val titleUr: String,
-  val instructionEn: String,
-  val instructionUr: String,
-  val timeLabel: String, // e.g., "01:00 PM"
-  val isAppointment: Boolean = false,
+  val title: String,
+  val note: String,
+  val timeLabel: String,
   val lastTakenDateKey: String = "",
   val snoozedNote: String = "",
 )
@@ -52,6 +49,7 @@ data class SmallStepEntity(
 @Entity(tableName = "journal_entries")
 data class JournalEntryEntity(
   @PrimaryKey(autoGenerate = true) val id: Long = 0,
+  val title: String = "",
   val body: String,
   val moodTag: String = "CALM",
   val isPersonalWin: Boolean = false,
@@ -62,19 +60,4 @@ data class JournalEntryEntity(
 data class FavoriteQuoteEntity(
   @PrimaryKey val quoteId: String,
   val savedAt: Long = System.currentTimeMillis(),
-)
-
-@Entity(tableName = "caregiver_profile")
-data class CaregiverProfileEntity(
-  @PrimaryKey val id: Int = 1,
-  val userNameEn: String = "Tariq",
-  val userNameUr: String = "طارق",
-  val allergiesEn: String = "Penicillin",
-  val allergiesUr: String = "پینسلین",
-  val specialNotesEn: String = "Prefers calm voice reminders and seated stretching.",
-  val specialNotesUr: String = "پرسکون آواز میں یاد دہانی اور بیٹھ کر ہلکی ورزش پسند کرتے ہیں۔",
-  val emergencyName: String = "Bilal Ahmed",
-  val emergencyRelationEn: String = "Brother",
-  val emergencyRelationUr: String = "بھائی",
-  val emergencyPhone: String = "+92 300 4128910",
 )

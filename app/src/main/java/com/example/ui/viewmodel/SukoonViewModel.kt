@@ -7,14 +7,14 @@ import com.example.data.content.GroundingPrompt
 import com.example.data.content.MotivationQuote
 import com.example.data.content.OfflineMotivationCatalog
 import com.example.data.content.QuotePeriod
+import com.example.data.content.TailoredExercise
 import com.example.data.local.AccentOption
-import com.example.data.local.CaregiverProfileEntity
+import com.example.data.local.AccessibilityCategory
 import com.example.data.local.DailyWellnessEntity
 import com.example.data.local.JournalEntryEntity
 import com.example.data.local.MedicationReminderEntity
 import com.example.data.local.MoodCheckInEntity
 import com.example.data.local.PreferencesManager
-import com.example.data.local.SmallStepEntity
 import com.example.data.local.SukoonDatabase
 import com.example.data.local.SukoonPreferences
 import com.example.data.local.SurfaceMode
@@ -46,24 +46,29 @@ data class BreathingState(
   val totalSecondsRemaining: Int = 120,
 )
 
+data class ExerciseTimerState(
+  val activeExerciseId: String? = null,
+  val secondsRemaining: Int = 0,
+  val totalSeconds: Int = 0,
+  val completedExerciseIds: Set<String> = emptySet(),
+)
+
 data class SukoonUiState(
-  val currentTab: SukoonTab = SukoonTab.DASHBOARD,
-  val showSettings: Boolean = false,
-  val a11yDrawerOpen: Boolean = false,
+  val isPreferencesLoaded: Boolean = false,
+  val currentTab: SukoonTab = SukoonTab.HOME,
   val prefs: SukoonPreferences = SukoonPreferences(),
   val todayWellness: DailyWellnessEntity = DailyWellnessEntity(dateKey = SukoonDatabase.todayDateKey()),
   val recentWellness: List<DailyWellnessEntity> = emptyList(),
   val recentMoods: List<MoodCheckInEntity> = emptyList(),
   val medications: List<MedicationReminderEntity> = emptyList(),
-  val smallSteps: List<SmallStepEntity> = emptyList(),
   val journalEntries: List<JournalEntryEntity> = emptyList(),
   val favoriteQuoteIds: Set<String> = emptySet(),
-  val caregiverProfile: CaregiverProfileEntity = CaregiverProfileEntity(),
   val selectedPeriod: QuotePeriod =
     if (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) < 17) QuotePeriod.MORNING else QuotePeriod.EVENING,
   val quoteIndex: Int = 0,
   val isSpeaking: Boolean = false,
   val breathing: BreathingState = BreathingState(),
+  val exerciseTimer: ExerciseTimerState = ExerciseTimerState(),
   val activeBoostPrompt: GroundingPrompt? = null,
   val journalUnlockedInSession: Boolean = false,
   val statusBannerMessage: String? = null,
@@ -83,13 +88,12 @@ data class SukoonUiState(
 }
 
 private data class LocalTransientState(
-  val currentTab: SukoonTab = SukoonTab.DASHBOARD,
-  val showSettings: Boolean = false,
-  val a11yDrawerOpen: Boolean = false,
+  val currentTab: SukoonTab = SukoonTab.HOME,
   val selectedPeriod: QuotePeriod =
     if (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) < 17) QuotePeriod.MORNING else QuotePeriod.EVENING,
   val quoteIndex: Int = 0,
   val breathing: BreathingState = BreathingState(),
+  val exerciseTimer: ExerciseTimerState = ExerciseTimerState(),
   val activeBoostPrompt: GroundingPrompt? = null,
   val journalUnlockedInSession: Boolean = false,
   val statusBannerMessage: String? = null,
@@ -98,12 +102,13 @@ private data class LocalTransientState(
 class SukoonViewModel(application: Application) : AndroidViewModel(application) {
 
   private val db = SukoonDatabase.getInstance(application)
-  private val repository = SukoonRepository(db.sukoonDao())
+  private val repository = SukoonRepository(db)
   private val prefsManager = PreferencesManager(application)
   private val feedback = TtsAndFeedbackManager(application)
 
   private val transient = MutableStateFlow(LocalTransientState())
   private var breathingJob: Job? = null
+  private var exerciseJob: Job? = null
 
   private val dbBundleFlow =
     combine(
@@ -111,18 +116,16 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
       repository.recentWellness,
       repository.recentMoods,
       repository.medications,
-      repository.observeTodaySmallSteps(),
-    ) { today, recent, moods, meds, steps ->
-      DbPartOne(today, recent, moods, meds, steps)
+    ) { today, recent, moods, meds ->
+      DbPartOne(today, recent, moods, meds)
     }
 
   private val dbBundleTwoFlow =
     combine(
       repository.journalEntries,
       repository.favoriteQuotes,
-      repository.caregiverProfile,
-    ) { journal, favs, caregiver ->
-      DbPartTwo(journal, favs.map { it.quoteId }.toSet(), caregiver ?: CaregiverProfileEntity())
+    ) { journal, favs ->
+      DbPartTwo(journal, favs.map { it.quoteId }.toSet())
     }
 
   val uiState: StateFlow<SukoonUiState> =
@@ -134,22 +137,20 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
       feedback.isSpeaking,
     ) { prefs, part1, part2, ui, speaking ->
       SukoonUiState(
+        isPreferencesLoaded = true,
         currentTab = ui.currentTab,
-        showSettings = ui.showSettings,
-        a11yDrawerOpen = ui.a11yDrawerOpen,
         prefs = prefs,
         todayWellness = part1.today ?: DailyWellnessEntity(dateKey = SukoonDatabase.todayDateKey()),
         recentWellness = part1.recent,
         recentMoods = part1.moods,
         medications = part1.meds,
-        smallSteps = part1.steps,
         journalEntries = part2.journal,
         favoriteQuoteIds = part2.favIds,
-        caregiverProfile = part2.caregiver,
         selectedPeriod = ui.selectedPeriod,
         quoteIndex = ui.quoteIndex,
         isSpeaking = speaking,
         breathing = ui.breathing,
+        exerciseTimer = ui.exerciseTimer,
         activeBoostPrompt = ui.activeBoostPrompt,
         journalUnlockedInSession = ui.journalUnlockedInSession || !prefs.pinEnabled,
         statusBannerMessage = ui.statusBannerMessage,
@@ -164,18 +165,27 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
     viewModelScope.launch { repository.ensureTodayExists() }
   }
 
+  // Onboarding & Profile
+  fun acceptPrivacyPolicy() {
+    feedback.vibrateGentle(uiState.value.prefs.hapticFeedback, 30L)
+    viewModelScope.launch { prefsManager.setPrivacyAccepted(true) }
+  }
+
+  fun saveUserProfile(
+    name: String,
+    dob: String,
+    healthNote: String,
+    category: AccessibilityCategory,
+  ) {
+    feedback.vibrateGentle(uiState.value.prefs.hapticFeedback, 35L)
+    viewModelScope.launch {
+      prefsManager.saveUserProfile(name, dob, healthNote, category)
+    }
+  }
+
   fun selectTab(tab: SukoonTab) {
     feedback.vibrateGentle(uiState.value.prefs.hapticFeedback, 25L)
-    transient.value = transient.value.copy(currentTab = tab, showSettings = false)
-  }
-
-  fun openSettings() {
-    feedback.vibrateGentle(uiState.value.prefs.hapticFeedback, 25L)
-    transient.value = transient.value.copy(showSettings = true, a11yDrawerOpen = false)
-  }
-
-  fun closeSettings() {
-    transient.value = transient.value.copy(showSettings = false)
+    transient.value = transient.value.copy(currentTab = tab)
   }
 
   fun toggleDarkLightMode() {
@@ -185,10 +195,6 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
       else SurfaceMode.TACTILE_LIGHT
     feedback.vibrateGentle(uiState.value.prefs.hapticFeedback, 25L)
     viewModelScope.launch { prefsManager.setSurfaceMode(next) }
-  }
-
-  fun toggleA11yDrawer() {
-    transient.value = transient.value.copy(a11yDrawerOpen = !transient.value.a11yDrawerOpen)
   }
 
   fun toggleLanguage() {
@@ -248,9 +254,13 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
     }
   }
 
-  fun speakCustomText(text: String) {
+  fun speakText(text: String) {
     val state = uiState.value
-    feedback.speak(text, state.prefs.isUrdu, state.prefs.ttsSpeed)
+    if (state.isSpeaking) {
+      feedback.stopSpeaking()
+    } else {
+      feedback.speak(text, state.prefs.isUrdu, state.prefs.ttsSpeed)
+    }
   }
 
   fun setTtsSpeed(speed: Float) {
@@ -270,8 +280,7 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
     feedback.vibrateGentle(state.prefs.hapticFeedback, 45L)
     val prompts = OfflineMotivationCatalog.groundingPrompts
     val currentId = state.activeBoostPrompt?.id
-    val nextPrompt =
-      prompts.firstOrNull { it.id != currentId } ?: prompts.first()
+    val nextPrompt = prompts.firstOrNull { it.id != currentId } ?: prompts.first()
     transient.value = transient.value.copy(activeBoostPrompt = nextPrompt)
   }
 
@@ -290,8 +299,10 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
   private fun startBreathingTimer() {
     breathingJob?.cancel()
     val prefs = uiState.value.prefs
+    val allowAudio =
+      prefs.audioFeedback && prefs.accessibilityCategory != AccessibilityCategory.DEAF_HARD_OF_HEARING
     feedback.vibrateGentle(prefs.hapticFeedback, 50L)
-    feedback.playCalmChime(prefs.audioFeedback, highTone = true)
+    feedback.playCalmChime(allowAudio, highTone = true)
 
     breathingJob =
       viewModelScope.launch {
@@ -329,14 +340,22 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
               }
             }
             val currentPrefs = uiState.value.prefs
+            val chimeOk =
+              currentPrefs.audioFeedback &&
+                currentPrefs.accessibilityCategory != AccessibilityCategory.DEAF_HARD_OF_HEARING
             feedback.vibrateGentle(currentPrefs.hapticFeedback, 45L)
-            feedback.playCalmChime(currentPrefs.audioFeedback, highTone = phase == BreathingPhase.INHALE)
+            feedback.playCalmChime(chimeOk, highTone = phase == BreathingPhase.INHALE)
           }
         }
 
         repository.recordCalmSessionCompleted()
-        feedback.vibrateGentle(uiState.value.prefs.hapticFeedback, 90L)
-        feedback.playCalmChime(uiState.value.prefs.audioFeedback, highTone = true)
+        val endPrefs = uiState.value.prefs
+        feedback.vibrateGentle(endPrefs.hapticFeedback, 90L)
+        feedback.playCalmChime(
+          endPrefs.audioFeedback &&
+            endPrefs.accessibilityCategory != AccessibilityCategory.DEAF_HARD_OF_HEARING,
+          highTone = true,
+        )
         transient.value = transient.value.copy(breathing = BreathingState())
       }
   }
@@ -347,6 +366,68 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
     transient.value = transient.value.copy(breathing = BreathingState())
   }
 
+  // Tailored Exercise Timer
+  fun toggleExerciseTimer(exercise: TailoredExercise) {
+    val current = transient.value.exerciseTimer
+    if (current.activeExerciseId == exercise.id) {
+      stopExerciseTimer()
+      return
+    }
+    exerciseJob?.cancel()
+    val prefs = uiState.value.prefs
+    feedback.vibrateGentle(prefs.hapticFeedback, 45L)
+    if (prefs.accessibilityCategory == AccessibilityCategory.BLIND_LOW_VISION) {
+      val spoken =
+        if (prefs.isUrdu) "${exercise.titleUr}۔ ${exercise.stepsUr.joinToString("۔ ")}"
+        else "${exercise.titleEn}. ${exercise.stepsEn.joinToString(". ")}"
+      feedback.speak(spoken, prefs.isUrdu, prefs.ttsSpeed)
+    }
+    exerciseJob =
+      viewModelScope.launch {
+        var rem = exercise.durationSec
+        while (rem > 0) {
+          transient.value =
+            transient.value.copy(
+              exerciseTimer =
+                transient.value.exerciseTimer.copy(
+                  activeExerciseId = exercise.id,
+                  secondsRemaining = rem,
+                  totalSeconds = exercise.durationSec,
+                )
+            )
+          delay(1000L)
+          rem--
+        }
+        val currentPrefs = uiState.value.prefs
+        feedback.vibrateGentle(currentPrefs.hapticFeedback, 90L)
+        feedback.playCalmChime(
+          currentPrefs.audioFeedback &&
+            currentPrefs.accessibilityCategory != AccessibilityCategory.DEAF_HARD_OF_HEARING,
+          highTone = true,
+        )
+        val completed = transient.value.exerciseTimer.completedExerciseIds + exercise.id
+        transient.value =
+          transient.value.copy(
+            exerciseTimer = ExerciseTimerState(completedExerciseIds = completed)
+          )
+      }
+  }
+
+  fun stopExerciseTimer() {
+    exerciseJob?.cancel()
+    exerciseJob = null
+    transient.value =
+      transient.value.copy(
+        exerciseTimer =
+          transient.value.exerciseTimer.copy(
+            activeExerciseId = null,
+            secondsRemaining = 0,
+            totalSeconds = 0,
+          )
+      )
+  }
+
+  // Wellness & Habits
   fun updateWater(delta: Int) {
     feedback.vibrateGentle(uiState.value.prefs.hapticFeedback, 30L)
     viewModelScope.launch { repository.updateWater(delta) }
@@ -371,56 +452,56 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
     viewModelScope.launch { repository.logMood(moodKey) }
   }
 
-  fun toggleSmallStep(step: SmallStepEntity) {
-    feedback.vibrateGentle(uiState.value.prefs.hapticFeedback, 30L)
-    viewModelScope.launch { repository.toggleSmallStep(step) }
-  }
-
+  // User-Entered Medications Only
   fun markMedicationTaken(item: MedicationReminderEntity) {
     val prefs = uiState.value.prefs
     feedback.vibrateGentle(prefs.hapticFeedback, 45L)
-    feedback.playCalmChime(prefs.audioFeedback, highTone = true)
+    val chimeOk =
+      prefs.audioFeedback && prefs.accessibilityCategory != AccessibilityCategory.DEAF_HARD_OF_HEARING
+    feedback.playCalmChime(chimeOk, highTone = true)
     viewModelScope.launch { repository.markMedicationTaken(item) }
   }
 
-  fun snoozeMedication(item: MedicationReminderEntity) {
-    val label = if (uiState.value.prefs.isUrdu) "15 منٹ بعد یاد دہانی" else "Snoozed 15m"
-    viewModelScope.launch { repository.snoozeMedication(item, label) }
+  fun addMedication(title: String, note: String, timeLabel: String) {
+    feedback.vibrateGentle(uiState.value.prefs.hapticFeedback, 30L)
+    viewModelScope.launch { repository.addMedication(title, note, timeLabel) }
   }
 
-  fun playMedicationAudioAlert(item: MedicationReminderEntity) {
+  fun updateMedication(item: MedicationReminderEntity) {
+    feedback.vibrateGentle(uiState.value.prefs.hapticFeedback, 30L)
+    viewModelScope.launch { repository.updateMedication(item) }
+  }
+
+  fun deleteMedication(id: Long) {
+    viewModelScope.launch { repository.deleteMedication(id) }
+  }
+
+  fun playMedicationAlert(item: MedicationReminderEntity) {
     val state = uiState.value
-    feedback.playCalmChime(true, highTone = true)
-    feedback.vibrateGentle(true, 70L)
-    val text =
-      if (state.prefs.isUrdu) "${item.titleUr}۔ ${item.instructionUr}"
-      else "${item.titleEn}. ${item.instructionEn}"
-    feedback.speak(text, state.prefs.isUrdu, state.prefs.ttsSpeed)
-  }
-
-  fun addMedication(
-    titleEn: String,
-    titleUr: String,
-    instructionEn: String,
-    timeLabel: String,
-    isAppointment: Boolean,
-  ) {
-    viewModelScope.launch {
-      repository.addMedication(titleEn, titleUr, instructionEn, timeLabel, isAppointment)
+    feedback.vibrateGentle(state.prefs.hapticFeedback, 70L)
+    val chimeOk =
+      state.prefs.audioFeedback &&
+        state.prefs.accessibilityCategory != AccessibilityCategory.DEAF_HARD_OF_HEARING
+    feedback.playCalmChime(chimeOk, highTone = true)
+    if (state.prefs.accessibilityCategory != AccessibilityCategory.DEAF_HARD_OF_HEARING) {
+      val text = if (item.note.isNotBlank()) "${item.title}. ${item.note}" else item.title
+      feedback.speak(text, state.prefs.isUrdu, state.prefs.ttsSpeed)
     }
   }
 
-  fun addJournalEntry(body: String, moodTag: String, isPersonalWin: Boolean) {
+  // Personal Diary CRUD + PIN
+  fun addJournalEntry(title: String, body: String, moodTag: String, isPersonalWin: Boolean) {
     feedback.vibrateGentle(uiState.value.prefs.hapticFeedback, 30L)
-    viewModelScope.launch { repository.addJournalEntry(body, moodTag, isPersonalWin) }
+    viewModelScope.launch { repository.addJournalEntry(title, body, moodTag, isPersonalWin) }
+  }
+
+  fun updateJournalEntry(entry: JournalEntryEntity) {
+    feedback.vibrateGentle(uiState.value.prefs.hapticFeedback, 30L)
+    viewModelScope.launch { repository.updateJournalEntry(entry) }
   }
 
   fun deleteJournalEntry(id: Long) {
     viewModelScope.launch { repository.deleteJournalEntry(id) }
-  }
-
-  fun saveCaregiverProfile(profile: CaregiverProfileEntity) {
-    viewModelScope.launch { repository.saveCaregiverProfile(profile) }
   }
 
   fun enableOrChangePin(pin: String) {
@@ -455,6 +536,7 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
     }
   }
 
+  // Backup / Restore / Full Reset
   suspend fun buildBackupJson(): String = repository.exportBackupJson()
 
   fun restoreFromBackupJson(json: String) {
@@ -476,6 +558,17 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
     }
   }
 
+  fun resetAllLocalData() {
+    stopBreathingTimer()
+    stopExerciseTimer()
+    feedback.stopSpeaking()
+    viewModelScope.launch {
+      repository.clearAllDatabaseData()
+      prefsManager.resetAllPreferences()
+      transient.value = LocalTransientState()
+    }
+  }
+
   fun setStatusBanner(msg: String?) {
     transient.value = transient.value.copy(statusBannerMessage = msg)
   }
@@ -483,6 +576,7 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
   override fun onCleared() {
     super.onCleared()
     breathingJob?.cancel()
+    exerciseJob?.cancel()
     feedback.shutdown()
   }
 }
@@ -492,11 +586,9 @@ private data class DbPartOne(
   val recent: List<DailyWellnessEntity>,
   val moods: List<MoodCheckInEntity>,
   val meds: List<MedicationReminderEntity>,
-  val steps: List<SmallStepEntity>,
 )
 
 private data class DbPartTwo(
   val journal: List<JournalEntryEntity>,
   val favIds: Set<String>,
-  val caregiver: CaregiverProfileEntity,
 )

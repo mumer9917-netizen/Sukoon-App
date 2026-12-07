@@ -1,6 +1,5 @@
 package com.example.data.repository
 
-import com.example.data.local.CaregiverProfileEntity
 import com.example.data.local.DailyWellnessEntity
 import com.example.data.local.FavoriteQuoteEntity
 import com.example.data.local.JournalEntryEntity
@@ -9,18 +8,22 @@ import com.example.data.local.MoodCheckInEntity
 import com.example.data.local.SmallStepEntity
 import com.example.data.local.SukoonDao
 import com.example.data.local.SukoonDatabase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-class SukoonRepository(private val dao: SukoonDao) {
+class SukoonRepository(
+  private val database: SukoonDatabase,
+  private val dao: SukoonDao = database.sukoonDao(),
+) {
 
   val recentWellness: Flow<List<DailyWellnessEntity>> = dao.observeRecentWellness()
   val recentMoods: Flow<List<MoodCheckInEntity>> = dao.observeRecentMoods()
   val medications: Flow<List<MedicationReminderEntity>> = dao.observeMedications()
   val journalEntries: Flow<List<JournalEntryEntity>> = dao.observeJournalEntries()
   val favoriteQuotes: Flow<List<FavoriteQuoteEntity>> = dao.observeFavoriteQuotes()
-  val caregiverProfile: Flow<CaregiverProfileEntity?> = dao.observeCaregiverProfile()
 
   fun observeTodayWellness(dateKey: String = SukoonDatabase.todayDateKey()): Flow<DailyWellnessEntity?> =
     dao.observeWellnessByDate(dateKey)
@@ -34,42 +37,22 @@ class SukoonRepository(private val dao: SukoonDao) {
     if (existing == null) {
       dao.upsertWellness(DailyWellnessEntity(dateKey = today))
     }
-    val todaySteps = dao.getAllSmallStepsSnapshot().filter { it.dateKey == today }
-    if (todaySteps.isEmpty()) {
-      dao.insertSmallStep(
-        SmallStepEntity(
-          titleEn = "Drink 1 glass of water slowly",
-          titleUr = "آرام سے ایک گلاس پانی پئیں",
-          dateKey = today,
-        )
-      )
-      dao.insertSmallStep(
-        SmallStepEntity(
-          titleEn = "5 minutes of calm breathing",
-          titleUr = "5 منٹ پرسکون سانس کی مشق",
-          dateKey = today,
-        )
-      )
-      dao.insertSmallStep(
-        SmallStepEntity(
-          titleEn = "Write one positive note or win",
-          titleUr = "آج کی ایک مثبت بات یا کامیابی لکھیں",
-          dateKey = today,
-        )
-      )
-    }
   }
 
   suspend fun updateWater(delta: Int) {
     val today = SukoonDatabase.todayDateKey()
-    val current = dao.getAllWellnessSnapshot().firstOrNull { it.dateKey == today } ?: DailyWellnessEntity(dateKey = today)
+    val current =
+      dao.getAllWellnessSnapshot().firstOrNull { it.dateKey == today }
+        ?: DailyWellnessEntity(dateKey = today)
     val next = (current.waterGlasses + delta).coerceIn(0, 16)
     dao.upsertWellness(current.copy(waterGlasses = next, updatedAt = System.currentTimeMillis()))
   }
 
   suspend fun toggleMeal(meal: String) {
     val today = SukoonDatabase.todayDateKey()
-    val current = dao.getAllWellnessSnapshot().firstOrNull { it.dateKey == today } ?: DailyWellnessEntity(dateKey = today)
+    val current =
+      dao.getAllWellnessSnapshot().firstOrNull { it.dateKey == today }
+        ?: DailyWellnessEntity(dateKey = today)
     val updated =
       when (meal) {
         "NASHTA" -> current.copy(nashtaDone = !current.nashtaDone)
@@ -82,14 +65,18 @@ class SukoonRepository(private val dao: SukoonDao) {
 
   suspend fun adjustSleepMinutes(delta: Int) {
     val today = SukoonDatabase.todayDateKey()
-    val current = dao.getAllWellnessSnapshot().firstOrNull { it.dateKey == today } ?: DailyWellnessEntity(dateKey = today)
+    val current =
+      dao.getAllWellnessSnapshot().firstOrNull { it.dateKey == today }
+        ?: DailyWellnessEntity(dateKey = today)
     val next = (current.sleepMinutes + delta).coerceIn(60, 840)
     dao.upsertWellness(current.copy(sleepMinutes = next, updatedAt = System.currentTimeMillis()))
   }
 
   suspend fun addStretchMinutes(minutes: Int) {
     val today = SukoonDatabase.todayDateKey()
-    val current = dao.getAllWellnessSnapshot().firstOrNull { it.dateKey == today } ?: DailyWellnessEntity(dateKey = today)
+    val current =
+      dao.getAllWellnessSnapshot().firstOrNull { it.dateKey == today }
+        ?: DailyWellnessEntity(dateKey = today)
     dao.upsertWellness(
       current.copy(
         stretchMinutes = (current.stretchMinutes + minutes).coerceAtMost(180),
@@ -100,7 +87,9 @@ class SukoonRepository(private val dao: SukoonDao) {
 
   suspend fun recordCalmSessionCompleted() {
     val today = SukoonDatabase.todayDateKey()
-    val current = dao.getAllWellnessSnapshot().firstOrNull { it.dateKey == today } ?: DailyWellnessEntity(dateKey = today)
+    val current =
+      dao.getAllWellnessSnapshot().firstOrNull { it.dateKey == today }
+        ?: DailyWellnessEntity(dateKey = today)
     dao.upsertWellness(
       current.copy(
         calmSessionsCompleted = current.calmSessionsCompleted + 1,
@@ -111,7 +100,9 @@ class SukoonRepository(private val dao: SukoonDao) {
 
   suspend fun logMood(moodKey: String, note: String = "") {
     val today = SukoonDatabase.todayDateKey()
-    val current = dao.getAllWellnessSnapshot().firstOrNull { it.dateKey == today } ?: DailyWellnessEntity(dateKey = today)
+    val current =
+      dao.getAllWellnessSnapshot().firstOrNull { it.dateKey == today }
+        ?: DailyWellnessEntity(dateKey = today)
     dao.upsertWellness(current.copy(moodKey = moodKey, updatedAt = System.currentTimeMillis()))
     dao.insertMoodCheckIn(MoodCheckInEntity(dateKey = today, moodKey = moodKey, note = note))
   }
@@ -130,38 +121,39 @@ class SukoonRepository(private val dao: SukoonDao) {
     dao.updateMedication(item.copy(snoozedNote = label))
   }
 
-  suspend fun addMedication(
-    titleEn: String,
-    titleUr: String,
-    instructionEn: String,
-    timeLabel: String,
-    isAppointment: Boolean,
-  ) {
+  suspend fun addMedication(title: String, note: String, timeLabel: String) {
+    if (title.isBlank()) return
     dao.insertMedication(
       MedicationReminderEntity(
-        titleEn = titleEn.trim(),
-        titleUr = titleUr.ifBlank { titleEn }.trim(),
-        instructionEn = instructionEn.trim(),
-        instructionUr = instructionEn.trim(),
-        timeLabel = timeLabel.trim(),
-        isAppointment = isAppointment,
+        title = title.trim(),
+        note = note.trim(),
+        timeLabel = timeLabel.trim().ifBlank { "09:00 AM" },
       )
     )
+  }
+
+  suspend fun updateMedication(item: MedicationReminderEntity) {
+    dao.updateMedication(item)
   }
 
   suspend fun deleteMedication(id: Long) {
     dao.deleteMedicationById(id)
   }
 
-  suspend fun addJournalEntry(body: String, moodTag: String, isPersonalWin: Boolean) {
+  suspend fun addJournalEntry(title: String, body: String, moodTag: String, isPersonalWin: Boolean) {
     if (body.isBlank()) return
     dao.insertJournalEntry(
       JournalEntryEntity(
+        title = title.trim(),
         body = body.trim(),
         moodTag = moodTag,
         isPersonalWin = isPersonalWin,
       )
     )
+  }
+
+  suspend fun updateJournalEntry(entry: JournalEntryEntity) {
+    dao.updateJournalEntry(entry)
   }
 
   suspend fun deleteJournalEntry(id: Long) {
@@ -176,14 +168,16 @@ class SukoonRepository(private val dao: SukoonDao) {
     }
   }
 
-  suspend fun saveCaregiverProfile(profile: CaregiverProfileEntity) {
-    dao.upsertCaregiverProfile(profile)
+  suspend fun clearAllDatabaseData() {
+    withContext(Dispatchers.IO) {
+      database.clearAllTables()
+    }
   }
 
   suspend fun exportBackupJson(): String {
     val root = JSONObject()
     root.put("app", "Sukoon")
-    root.put("version", 1)
+    root.put("version", 2)
     root.put("exportedAt", System.currentTimeMillis())
 
     val wellnessArr = JSONArray()
@@ -223,12 +217,9 @@ class SukoonRepository(private val dao: SukoonDao) {
     dao.getAllMedicationsSnapshot().forEach { med ->
       medsArr.put(
         JSONObject().apply {
-          put("titleEn", med.titleEn)
-          put("titleUr", med.titleUr)
-          put("instructionEn", med.instructionEn)
-          put("instructionUr", med.instructionUr)
+          put("title", med.title)
+          put("note", med.note)
           put("timeLabel", med.timeLabel)
-          put("isAppointment", med.isAppointment)
           put("lastTakenDateKey", med.lastTakenDateKey)
         }
       )
@@ -239,6 +230,7 @@ class SukoonRepository(private val dao: SukoonDao) {
     dao.getAllJournalEntriesSnapshot().forEach { j ->
       journalArr.put(
         JSONObject().apply {
+          put("title", j.title)
           put("body", j.body)
           put("moodTag", j.moodTag)
           put("isPersonalWin", j.isPersonalWin)
@@ -253,24 +245,6 @@ class SukoonRepository(private val dao: SukoonDao) {
       favArr.put(JSONObject().apply { put("quoteId", f.quoteId); put("savedAt", f.savedAt) })
     }
     root.put("favoriteQuotes", favArr)
-
-    dao.getCaregiverProfileSnapshot()?.let { c ->
-      root.put(
-        "caregiverProfile",
-        JSONObject().apply {
-          put("userNameEn", c.userNameEn)
-          put("userNameUr", c.userNameUr)
-          put("allergiesEn", c.allergiesEn)
-          put("allergiesUr", c.allergiesUr)
-          put("specialNotesEn", c.specialNotesEn)
-          put("specialNotesUr", c.specialNotesUr)
-          put("emergencyName", c.emergencyName)
-          put("emergencyRelationEn", c.emergencyRelationEn)
-          put("emergencyRelationUr", c.emergencyRelationUr)
-          put("emergencyPhone", c.emergencyPhone)
-        },
-      )
-    }
 
     return root.toString(2)
   }
@@ -308,6 +282,7 @@ class SukoonRepository(private val dao: SukoonDao) {
           val o = arr.getJSONObject(i)
           dao.insertJournalEntry(
             JournalEntryEntity(
+              title = o.optString("title", ""),
               body = o.getString("body"),
               moodTag = o.optString("moodTag", "CALM"),
               isPersonalWin = o.optBoolean("isPersonalWin", false),
@@ -321,18 +296,18 @@ class SukoonRepository(private val dao: SukoonDao) {
       root.optJSONArray("medications")?.let { arr ->
         for (i in 0 until arr.length()) {
           val o = arr.getJSONObject(i)
-          dao.insertMedication(
-            MedicationReminderEntity(
-              titleEn = o.getString("titleEn"),
-              titleUr = o.optString("titleUr", o.getString("titleEn")),
-              instructionEn = o.optString("instructionEn", ""),
-              instructionUr = o.optString("instructionUr", ""),
-              timeLabel = o.optString("timeLabel", "09:00 AM"),
-              isAppointment = o.optBoolean("isAppointment", false),
-              lastTakenDateKey = o.optString("lastTakenDateKey", ""),
+          val title = o.optString("title", o.optString("titleEn", ""))
+          if (title.isNotBlank()) {
+            dao.insertMedication(
+              MedicationReminderEntity(
+                title = title,
+                note = o.optString("note", o.optString("instructionEn", "")),
+                timeLabel = o.optString("timeLabel", "09:00 AM"),
+                lastTakenDateKey = o.optString("lastTakenDateKey", ""),
+              )
             )
-          )
-          count++
+            count++
+          }
         }
       }
 
@@ -347,25 +322,6 @@ class SukoonRepository(private val dao: SukoonDao) {
           )
           count++
         }
-      }
-
-      root.optJSONObject("caregiverProfile")?.let { c ->
-        dao.upsertCaregiverProfile(
-          CaregiverProfileEntity(
-            id = 1,
-            userNameEn = c.optString("userNameEn", "Tariq"),
-            userNameUr = c.optString("userNameUr", "طارق"),
-            allergiesEn = c.optString("allergiesEn", "None"),
-            allergiesUr = c.optString("allergiesUr", "کوئی نہیں"),
-            specialNotesEn = c.optString("specialNotesEn", ""),
-            specialNotesUr = c.optString("specialNotesUr", ""),
-            emergencyName = c.optString("emergencyName", ""),
-            emergencyRelationEn = c.optString("emergencyRelationEn", "Family"),
-            emergencyRelationUr = c.optString("emergencyRelationUr", "خاندان"),
-            emergencyPhone = c.optString("emergencyPhone", ""),
-          )
-        )
-        count++
       }
 
       count
