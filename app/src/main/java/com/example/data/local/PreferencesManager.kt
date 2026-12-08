@@ -33,6 +33,18 @@ enum class AccessibilityCategory(val key: String) {
   GENERAL("GENERAL"),
 }
 
+enum class FontSizeOption(val key: String, val scale: Float) {
+  SMALL("SMALL", 0.88f),
+  MEDIUM("MEDIUM", 1.00f),
+  LARGE("LARGE", 1.16f),
+}
+
+enum class EnglishFontOption(val key: String) {
+  NOTO_SANS("NOTO_SANS"),
+  PLUS_JAKARTA_SANS("PLUS_JAKARTA_SANS"),
+  MERRIWEATHER("MERRIWEATHER"),
+}
+
 data class SukoonPreferences(
   val privacyAccepted: Boolean = false,
   val profileCompleted: Boolean = false,
@@ -43,6 +55,8 @@ data class SukoonPreferences(
   val isUrdu: Boolean = false,
   val accent: AccentOption = AccentOption.TEAL,
   val surfaceMode: SurfaceMode = SurfaceMode.AMOLED_GLASS,
+  val fontSize: FontSizeOption = FontSizeOption.MEDIUM,
+  val englishFont: EnglishFontOption = EnglishFontOption.NOTO_SANS,
   val largeText: Boolean = false,
   val audioFeedback: Boolean = true,
   val hapticFeedback: Boolean = true,
@@ -66,6 +80,8 @@ class PreferencesManager(private val context: Context) {
     val IS_URDU = booleanPreferencesKey("is_urdu")
     val ACCENT = stringPreferencesKey("accent")
     val SURFACE_MODE = stringPreferencesKey("surface_mode")
+    val FONT_SIZE = stringPreferencesKey("font_size")
+    val ENGLISH_FONT = stringPreferencesKey("english_font")
     val LARGE_TEXT = booleanPreferencesKey("large_text")
     val AUDIO_FEEDBACK = booleanPreferencesKey("audio_feedback")
     val HAPTIC_FEEDBACK = booleanPreferencesKey("haptic_feedback")
@@ -82,6 +98,21 @@ class PreferencesManager(private val context: Context) {
       val accentStr = prefs[Keys.ACCENT] ?: AccentOption.TEAL.key
       val surfaceStr = prefs[Keys.SURFACE_MODE] ?: SurfaceMode.AMOLED_GLASS.key
       val categoryStr = prefs[Keys.ACCESSIBILITY_CATEGORY] ?: AccessibilityCategory.GENERAL.key
+      val legacyLargeText = prefs[Keys.LARGE_TEXT] ?: false
+      val fontSizeStr = prefs[Keys.FONT_SIZE]
+      val resolvedFontSize =
+        if (fontSizeStr != null) {
+          FontSizeOption.entries.firstOrNull { it.key == fontSizeStr } ?: FontSizeOption.MEDIUM
+        } else if (legacyLargeText) {
+          FontSizeOption.LARGE
+        } else {
+          FontSizeOption.MEDIUM
+        }
+      val englishFontStr = prefs[Keys.ENGLISH_FONT] ?: EnglishFontOption.NOTO_SANS.key
+      val resolvedEnglishFont =
+        EnglishFontOption.entries.firstOrNull { it.key == englishFontStr }
+          ?: EnglishFontOption.NOTO_SANS
+
       SukoonPreferences(
         privacyAccepted = prefs[Keys.PRIVACY_ACCEPTED] ?: false,
         profileCompleted = prefs[Keys.PROFILE_COMPLETED] ?: false,
@@ -95,7 +126,9 @@ class PreferencesManager(private val context: Context) {
         accent = AccentOption.entries.firstOrNull { it.key == accentStr } ?: AccentOption.TEAL,
         surfaceMode =
           SurfaceMode.entries.firstOrNull { it.key == surfaceStr } ?: SurfaceMode.AMOLED_GLASS,
-        largeText = prefs[Keys.LARGE_TEXT] ?: false,
+        fontSize = resolvedFontSize,
+        englishFont = resolvedEnglishFont,
+        largeText = resolvedFontSize == FontSizeOption.LARGE,
         audioFeedback = prefs[Keys.AUDIO_FEEDBACK] ?: true,
         hapticFeedback = prefs[Keys.HAPTIC_FEEDBACK] ?: true,
         simplifiedLayout = prefs[Keys.SIMPLIFIED_LAYOUT] ?: false,
@@ -126,6 +159,7 @@ class PreferencesManager(private val context: Context) {
       when (category) {
         AccessibilityCategory.BLIND_LOW_VISION -> {
           it[Keys.LARGE_TEXT] = true
+          it[Keys.FONT_SIZE] = FontSizeOption.LARGE.key
           it[Keys.AUDIO_FEEDBACK] = true
         }
         AccessibilityCategory.DEAF_HARD_OF_HEARING -> {
@@ -149,8 +183,19 @@ class PreferencesManager(private val context: Context) {
     context.dataStore.edit { it[Keys.SURFACE_MODE] = mode.key }
   }
 
+  suspend fun setFontSize(option: FontSizeOption) {
+    context.dataStore.edit {
+      it[Keys.FONT_SIZE] = option.key
+      it[Keys.LARGE_TEXT] = option == FontSizeOption.LARGE
+    }
+  }
+
+  suspend fun setEnglishFont(option: EnglishFontOption) {
+    context.dataStore.edit { it[Keys.ENGLISH_FONT] = option.key }
+  }
+
   suspend fun setLargeText(enabled: Boolean) {
-    context.dataStore.edit { it[Keys.LARGE_TEXT] = enabled }
+    setFontSize(if (enabled) FontSizeOption.LARGE else FontSizeOption.MEDIUM)
   }
 
   suspend fun setAudioFeedback(enabled: Boolean) {

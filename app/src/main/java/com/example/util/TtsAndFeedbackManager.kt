@@ -53,11 +53,11 @@ class TtsAndFeedbackManager(private val context: Context) {
       return
     }
     val engine = tts ?: return
-    val targetLocale = if (isUrdu) Locale("ur", "PK") else Locale.US
+    val targetLocale = if (isUrdu) Locale.forLanguageTag("ur-PK") else Locale.US
     val langResult = engine.setLanguage(targetLocale)
     if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
       if (isUrdu) {
-        val fallbackUr = engine.setLanguage(Locale("ur"))
+        val fallbackUr = engine.setLanguage(Locale.forLanguageTag("ur"))
         if (fallbackUr == TextToSpeech.LANG_MISSING_DATA || fallbackUr == TextToSpeech.LANG_NOT_SUPPORTED) {
           engine.setLanguage(Locale.US)
         }

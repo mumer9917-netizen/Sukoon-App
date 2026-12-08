@@ -10,23 +10,34 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AccessibilityNew
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Cyclone
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -59,6 +70,8 @@ import com.example.data.content.PrivacyPolicyContent
 import com.example.ui.theme.LocalSukoonTokens
 import com.example.ui.theme.NotoSansArabicFamily
 import com.example.ui.theme.SukoonCard
+import com.example.ui.theme.SukoonDestination
+import com.example.ui.theme.SukoonPrimaryButton
 import com.example.ui.theme.SukoonRaisedButton
 import com.example.ui.theme.SukoonWell
 import com.example.ui.viewmodel.SukoonUiState
@@ -68,6 +81,7 @@ fun MoodHistoryScreen(
   state: SukoonUiState,
   strings: AppStrings,
   onLogMood: (String) -> Unit,
+  onNavigate: (SukoonDestination) -> Unit,
 ) {
   val tokens = LocalSukoonTokens.current
   val last7 = state.recentWellness.take(7).reversed()
@@ -125,7 +139,6 @@ fun MoodHistoryScreen(
             val usableH = (h - padY * 2).coerceAtLeast(1f)
             val usableW = (w - padX * 2).coerceAtLeast(1f)
 
-            // 4 horizontal guide lines
             for (level in 1..4) {
               val y = padY + usableH * (1f - (level - 1f) / 3f)
               drawLine(
@@ -162,23 +175,24 @@ fun MoodHistoryScreen(
             }
           }
 
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-          ) {
-            last7.forEach { day ->
-              Text(
-                text = day.dateKey.takeLast(5),
-                style = MaterialTheme.typography.labelSmall,
-                color = tokens.inkMuted,
-              )
+          CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+              last7.forEach { day ->
+                Text(
+                  text = day.dateKey.takeLast(5),
+                  style = MaterialTheme.typography.labelSmall,
+                  color = tokens.inkMuted,
+                )
+              }
             }
           }
         }
       }
     }
 
-    // Mood Distribution Summary
     val counts =
       state.recentMoods.groupingBy<com.example.data.local.MoodCheckInEntity, String> { it.moodKey }.eachCount()
     SukoonCard {
@@ -205,7 +219,12 @@ fun MoodHistoryScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
               ) {
-                Icon(imageVector = icon, contentDescription = null, tint = tokens.accentText, modifier = Modifier.size(16.dp))
+                Icon(
+                  imageVector = icon,
+                  contentDescription = null,
+                  tint = tokens.accentText,
+                  modifier = Modifier.size(16.dp),
+                )
                 Text(text = label, style = MaterialTheme.typography.labelLarge, color = tokens.ink)
               }
               Text(
@@ -218,17 +237,361 @@ fun MoodHistoryScreen(
         }
       }
 
+      // 2x2 responsive quick mood check-in buttons
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        moodKeys.chunked(2).forEach { rowItems ->
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            rowItems.forEach { (key, label, icon) ->
+              val selected = state.todayWellness.moodKey == key
+              SukoonRaisedButton(
+                onClick = { onLogMood(key) },
+                selected = selected,
+                testTagName = "mood_history_log_${key.lowercase()}",
+                modifier = Modifier.weight(1f),
+              ) {
+                Icon(
+                  imageVector = icon,
+                  contentDescription = null,
+                  tint = if (selected) tokens.accentText else tokens.inkMuted,
+                  modifier = Modifier.size(16.dp),
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                  text = label,
+                  style = MaterialTheme.typography.labelSmall,
+                  color = if (selected) tokens.ink else tokens.inkMuted,
+                )
+              }
+            }
+          }
+        }
+      }
+
+      SukoonRaisedButton(
+        onClick = { onNavigate(SukoonDestination.DIARY) },
+        testTagName = "mood_history_open_diary",
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Icon(
+          imageVector = Icons.Filled.Book,
+          contentDescription = null,
+          tint = tokens.accentText,
+          modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+          text = strings.pageDiary,
+          style = MaterialTheme.typography.labelLarge,
+          color = tokens.ink,
+        )
+      }
+    }
+  }
+}
+
+/**
+ * 5th primary bottom-nav tab: Dedicated Daily Wellness Tracking page driven solely by real local records.
+ */
+@Composable
+fun TrackScreen(
+  state: SukoonUiState,
+  strings: AppStrings,
+  onAddWater: (Int) -> Unit,
+  onToggleMeal: (String) -> Unit,
+  onAdjustSleep: (Int) -> Unit,
+  onNavigate: (SukoonDestination) -> Unit,
+) {
+  val tokens = LocalSukoonTokens.current
+  val today = state.todayWellness
+  val sleepHours = today.sleepMinutes / 60
+  val sleepMins = today.sleepMinutes % 60
+
+  Column(
+    modifier = Modifier.fillMaxWidth(),
+    verticalArrangement = Arrangement.spacedBy(16.dp),
+  ) {
+    // Today's Wellness Summary Card
+    SukoonCard {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        Icon(
+          imageVector = Icons.Filled.Checklist,
+          contentDescription = null,
+          tint = tokens.accentText,
+          modifier = Modifier.size(22.dp),
+        )
+        Text(
+          text = strings.trackTodayTitle,
+          style = MaterialTheme.typography.titleMedium,
+          color = tokens.ink,
+        )
+      }
+
+      // Water Hydration Control
+      SukoonWell(modifier = Modifier.fillMaxWidth()) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Filled.WaterDrop,
+              contentDescription = null,
+              tint = tokens.accentText,
+              modifier = Modifier.size(18.dp),
+            )
+            Text(
+              text = strings.waterIntakeTitle,
+              style = MaterialTheme.typography.labelLarge,
+              color = tokens.ink,
+            )
+          }
+          Text(
+            text = "${today.waterGlasses} / ${today.targetWaterGlasses}",
+            style = MaterialTheme.typography.titleMedium,
+            color = tokens.accentText,
+          )
+        }
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          SukoonRaisedButton(
+            onClick = { onAddWater(-1) },
+            testTagName = "track_water_minus",
+          ) {
+            Icon(
+              imageVector = Icons.Filled.Remove,
+              contentDescription = strings.waterIntakeTitle,
+              tint = tokens.inkMuted,
+              modifier = Modifier.size(18.dp),
+            )
+          }
+          SukoonPrimaryButton(
+            onClick = { onAddWater(1) },
+            testTagName = "track_water_plus",
+            modifier = Modifier.weight(1f),
+          ) {
+            Icon(
+              imageVector = Icons.Filled.Add,
+              contentDescription = null,
+              tint = tokens.onPrimary,
+              modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+              text = strings.addGlass,
+              style = MaterialTheme.typography.labelLarge,
+              color = tokens.onPrimary,
+            )
+          }
+        }
+      }
+
+      // Meals + Rest Control
+      SukoonWell(modifier = Modifier.fillMaxWidth()) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Filled.Restaurant,
+              contentDescription = null,
+              tint = tokens.accentText,
+              modifier = Modifier.size(18.dp),
+            )
+            Text(
+              text = strings.homeMealsRest,
+              style = MaterialTheme.typography.labelLarge,
+              color = tokens.ink,
+            )
+          }
+          Text(
+            text = "${strings.restLabel}: ${sleepHours}h ${sleepMins}m",
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.accentText,
+          )
+        }
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          val meals =
+            listOf(
+              Triple("NASHTA", strings.nashta, today.nashtaDone),
+              Triple("LUNCH", strings.lunch, today.lunchDone),
+              Triple("DINNER", strings.dinner, today.dinnerDone),
+            )
+          meals.forEach { (key, label, done) ->
+            SukoonRaisedButton(
+              onClick = { onToggleMeal(key) },
+              selected = done,
+              testTagName = "track_meal_${key.lowercase()}",
+              modifier = Modifier.weight(1f),
+            ) {
+              Text(
+                text = if (done) "$label ✓" else label,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (done) tokens.ink else tokens.inkMuted,
+              )
+            }
+          }
+        }
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          SukoonRaisedButton(
+            onClick = { onAdjustSleep(-30) },
+            testTagName = "track_sleep_minus",
+            modifier = Modifier.weight(1f),
+          ) {
+            Text("${strings.restLabel} -30m", style = MaterialTheme.typography.labelSmall, color = tokens.ink)
+          }
+          SukoonRaisedButton(
+            onClick = { onAdjustSleep(30) },
+            testTagName = "track_sleep_plus",
+            modifier = Modifier.weight(1f),
+          ) {
+            Text("${strings.restLabel} +30m", style = MaterialTheme.typography.labelSmall, color = tokens.ink)
+          }
+        }
+      }
+
+      // Movement & Calm Sessions Metrics
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        moodKeys.forEach { (key, label, _) ->
-          SukoonRaisedButton(
-            onClick = { onLogMood(key) },
-            selected = state.todayWellness.moodKey == key,
-            modifier = Modifier.weight(1f),
+        SukoonWell(modifier = Modifier.weight(1f)) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
           ) {
-            Text(text = label, style = MaterialTheme.typography.labelSmall, color = tokens.ink)
+            Icon(
+              imageVector = Icons.Filled.AccessibilityNew,
+              contentDescription = null,
+              tint = tokens.accentText,
+              modifier = Modifier.size(16.dp),
+            )
+            Text(
+              text = strings.trackActiveMinutesLabel,
+              style = MaterialTheme.typography.labelSmall,
+              color = tokens.inkMuted,
+            )
+          }
+          Text(
+            text = "${today.stretchMinutes}m",
+            style = MaterialTheme.typography.headlineMedium,
+            color = tokens.ink,
+          )
+        }
+
+        SukoonWell(modifier = Modifier.weight(1f)) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Filled.SelfImprovement,
+              contentDescription = null,
+              tint = tokens.accentText,
+              modifier = Modifier.size(16.dp),
+            )
+            Text(
+              text = strings.trackCalmSessionsLabel,
+              style = MaterialTheme.typography.labelSmall,
+              color = tokens.inkMuted,
+            )
+          }
+          Text(
+            text = "${today.calmSessionsCompleted}",
+            style = MaterialTheme.typography.headlineMedium,
+            color = tokens.ink,
+          )
+        }
+      }
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        SukoonRaisedButton(
+          onClick = { onNavigate(SukoonDestination.EXERCISE) },
+          testTagName = "track_open_exercise",
+          modifier = Modifier.weight(1f),
+        ) {
+          Text(strings.pageExercise, style = MaterialTheme.typography.labelSmall, color = tokens.ink)
+        }
+        SukoonRaisedButton(
+          onClick = { onNavigate(SukoonDestination.MEDITATION) },
+          testTagName = "track_open_meditation",
+          modifier = Modifier.weight(1f),
+        ) {
+          Text(strings.pageMeditation, style = MaterialTheme.typography.labelSmall, color = tokens.ink)
+        }
+      }
+    }
+
+    // Real Recorded Daily Wellness History (Zero Fake Data)
+    SukoonCard {
+      Text(
+        text = strings.trackConsistencyTitle,
+        style = MaterialTheme.typography.titleMedium,
+        color = tokens.ink,
+      )
+      if (state.recentWellness.isEmpty()) {
+        SukoonWell(modifier = Modifier.fillMaxWidth()) {
+          Text(
+            text = strings.trackNoHistoryYet,
+            style = MaterialTheme.typography.bodyMedium,
+            color = tokens.inkMuted,
+          )
+        }
+      } else {
+        state.recentWellness.take(7).forEach { day ->
+          val mealCount = listOf(day.nashtaDone, day.lunchDone, day.dinnerDone).count { it }
+          val hrs = day.sleepMinutes / 60
+          val mins = day.sleepMinutes % 60
+          SukoonWell(modifier = Modifier.fillMaxWidth()) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                text = day.dateKey,
+                style = MaterialTheme.typography.labelLarge,
+                color = tokens.accentText,
+              )
+              Text(
+                text = moodLabel(day.moodKey, strings),
+                style = MaterialTheme.typography.labelSmall,
+                color = tokens.ink,
+              )
+            }
+            Text(
+              text =
+                "${strings.water}: ${day.waterGlasses}/${day.targetWaterGlasses} • ${strings.dailyMealPriorityTitle}: $mealCount/3 • ${strings.restLabel}: ${hrs}h ${mins}m • ${strings.trackActiveMinutesLabel}: ${day.stretchMinutes}m",
+              style = MaterialTheme.typography.labelSmall,
+              color = tokens.inkMuted,
+            )
           }
         }
       }
@@ -236,10 +599,16 @@ fun MoodHistoryScreen(
   }
 }
 
+/**
+ * Independent Islamic Content section with Quranic Verses, Hadith, and Historical Events,
+ * complete with Reference, Narrator/Context, Authenticity/Verification Notes, and Prev/Next browsing.
+ */
 @Composable
 fun IslamicSeriesScreen(
   state: SukoonUiState,
   strings: AppStrings,
+  onPrevDay: () -> Unit,
+  onNextDay: () -> Unit,
   onSpeakText: (String) -> Unit,
 ) {
   val tokens = LocalSukoonTokens.current
@@ -248,48 +617,104 @@ fun IslamicSeriesScreen(
 
   val filtered =
     IslamicContentCatalog.entries.filter { filterType == null || it.type == filterType }
+  val featured = state.activeIslamicEntry
 
   Column(
     modifier = Modifier.fillMaxWidth(),
     verticalArrangement = Arrangement.spacedBy(14.dp),
   ) {
-    SukoonCard(contentPadding = PaddingValues(10.dp)) {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        Icon(
-          imageVector = Icons.AutoMirrored.Filled.MenuBook,
-          contentDescription = null,
-          tint = tokens.accentText,
-          modifier = Modifier.size(20.dp),
-        )
-        Text(
-          text = strings.browseIslamicSeries,
-          style = MaterialTheme.typography.titleMedium,
-          color = tokens.ink,
-        )
-      }
+    // Featured / Quick Day Selector + Category Filter Tabs (2x2 clean grid so zero clipping)
+    SukoonCard(contentPadding = PaddingValues(12.dp)) {
       Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
       ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          modifier = Modifier.weight(1f),
+        ) {
+          Icon(
+            imageVector = Icons.AutoMirrored.Filled.MenuBook,
+            contentDescription = null,
+            tint = tokens.accentText,
+            modifier = Modifier.size(20.dp),
+          )
+          Text(
+            text = strings.browseIslamicSeries,
+            style = MaterialTheme.typography.titleMedium,
+            color = tokens.ink,
+          )
+        }
+        Text(
+          text = "${strings.dayCyclePrefix} ${featured.dayNumber}/31",
+          style = MaterialTheme.typography.labelSmall,
+          color = tokens.accentText,
+        )
+      }
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        SukoonRaisedButton(
+          onClick = onPrevDay,
+          testTagName = "islamic_prev_entry_button",
+          modifier = Modifier.weight(1f),
+        ) {
+          Icon(
+            imageVector = Icons.Filled.ChevronLeft,
+            contentDescription = strings.prevEntry,
+            tint = tokens.accentText,
+            modifier = Modifier.size(18.dp),
+          )
+          Spacer(modifier = Modifier.width(4.dp))
+          Text(strings.prevEntry, style = MaterialTheme.typography.labelSmall, color = tokens.ink)
+        }
+        SukoonRaisedButton(
+          onClick = onNextDay,
+          testTagName = "islamic_next_entry_button",
+          modifier = Modifier.weight(1f),
+        ) {
+          Text(strings.nextEntry, style = MaterialTheme.typography.labelSmall, color = tokens.ink)
+          Spacer(modifier = Modifier.width(4.dp))
+          Icon(
+            imageVector = Icons.Filled.ChevronRight,
+            contentDescription = strings.nextEntry,
+            tint = tokens.accentText,
+            modifier = Modifier.size(18.dp),
+          )
+        }
+      }
+
+      val filters =
         listOf(
           null to strings.allEntries,
           IslamicContentType.QURAN to strings.typeQuran,
           IslamicContentType.HADITH to strings.typeHadith,
           IslamicContentType.STORY to strings.typeStory,
-        ).forEach { (type, label) ->
-          SukoonRaisedButton(
-            onClick = { filterType = type },
-            selected = filterType == type,
-            modifier = Modifier.weight(1f),
+        )
+      Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        filters.chunked(2).forEach { pair ->
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            Text(
-              text = label,
-              style = MaterialTheme.typography.labelSmall,
-              color = if (filterType == type) tokens.ink else tokens.inkMuted,
-            )
+            pair.forEach { (type, label) ->
+              SukoonRaisedButton(
+                onClick = { filterType = type },
+                selected = filterType == type,
+                testTagName = "islamic_filter_${type?.name?.lowercase() ?: "all"}",
+                modifier = Modifier.weight(1f),
+              ) {
+                Text(
+                  text = label,
+                  style = MaterialTheme.typography.labelSmall,
+                  color = if (filterType == type) tokens.ink else tokens.inkMuted,
+                )
+              }
+            }
           }
         }
       }
@@ -312,11 +737,6 @@ fun IslamicSeriesScreen(
             text = "${strings.dayCyclePrefix} ${entry.dayNumber}/31 • $typeLabel",
             style = MaterialTheme.typography.labelSmall,
             color = tokens.accentText,
-          )
-          Text(
-            text = if (isUrdu) entry.sourceUr else entry.sourceEn,
-            style = MaterialTheme.typography.labelSmall,
-            color = tokens.inkMuted,
           )
         }
 
@@ -349,6 +769,25 @@ fun IslamicSeriesScreen(
             text = if (isUrdu) entry.reflectionUr else entry.reflectionEn,
             style = MaterialTheme.typography.labelSmall,
             color = tokens.inkMuted,
+          )
+        }
+
+        // Structured Reference, Narrator/Context & Authenticity/Verification Box
+        SukoonWell(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(10.dp)) {
+          Text(
+            text = "${strings.islamicReferenceLabel}: ${if (isUrdu) entry.sourceUr else entry.sourceEn}",
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.ink,
+          )
+          Text(
+            text = "${strings.islamicNarratorContextLabel}: ${if (isUrdu) entry.narratorOrDateUr else entry.narratorOrDateEn}",
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.inkMuted,
+          )
+          Text(
+            text = "${strings.islamicAuthenticityLabel}: ${if (isUrdu) entry.authenticityOrNoteUr else entry.authenticityOrNoteEn}",
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.accentText,
           )
         }
 

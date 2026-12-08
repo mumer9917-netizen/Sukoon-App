@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -62,7 +63,7 @@ fun ExerciseScreen(
     modifier = Modifier.fillMaxWidth(),
     verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
-    // Profile Tailoring & Daily Activity Counter
+    // Profile Tailoring, Scope Note & Daily Activity Counter
     SukoonCard {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -95,6 +96,7 @@ fun ExerciseScreen(
             )
           }
         }
+        Spacer(modifier = Modifier.width(8.dp))
         SukoonWell(cornerRadius = 12.dp, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
           Text(
             text = "${state.todayWellness.stretchMinutes}m",
@@ -114,7 +116,7 @@ fun ExerciseScreen(
         }
       }
 
-      // Gentle Safety Reminder Banner
+      // Gentle Safety Reminder & Explicit Scope Note
       SukoonWell(modifier = Modifier.fillMaxWidth()) {
         Row(
           verticalAlignment = Alignment.CenterVertically,
@@ -132,6 +134,11 @@ fun ExerciseScreen(
             color = tokens.ink,
           )
         }
+        Text(
+          text = strings.exerciseScopeNote,
+          style = MaterialTheme.typography.labelSmall,
+          color = tokens.inkMuted,
+        )
       }
 
       SukoonRaisedButton(
@@ -180,6 +187,7 @@ fun ExerciseScreen(
               color = tokens.accentText,
             )
           }
+          Spacer(modifier = Modifier.width(8.dp))
           if (isDone) {
             Row(
               verticalAlignment = Alignment.CenterVertically,
@@ -206,7 +214,6 @@ fun ExerciseScreen(
           }
         }
 
-        // Visual progress bar (always visible during timer; extra helpful for Deaf/HoH)
         if (isRunning) {
           val total = state.exerciseTimer.totalSeconds.coerceAtLeast(1)
           val rem = state.exerciseTimer.secondsRemaining
@@ -221,7 +228,9 @@ fun ExerciseScreen(
                 text = visualCue,
                 style = MaterialTheme.typography.labelSmall,
                 color = tokens.accentText,
+                modifier = Modifier.weight(1f),
               )
+              Spacer(modifier = Modifier.width(6.dp))
               Text(
                 text = "${rem}s",
                 style = MaterialTheme.typography.titleMedium,
@@ -262,49 +271,96 @@ fun ExerciseScreen(
           }
         }
 
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          SukoonPrimaryButton(
-            onClick = { onToggleExerciseTimer(exercise) },
-            testTagName = "exercise_timer_${exercise.id}",
-            modifier = Modifier.weight(1f),
-          ) {
-            Icon(
-              imageVector = if (isRunning) Icons.Filled.Stop else Icons.Filled.PlayArrow,
-              contentDescription = null,
-              tint = tokens.onPrimary,
-              modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-              text = if (isRunning) strings.stopStepTimer else strings.startStepTimer,
-              style = MaterialTheme.typography.labelLarge,
-              color = tokens.onPrimary,
-            )
-          }
-
-          if (category != AccessibilityCategory.DEAF_HARD_OF_HEARING) {
-            SukoonRaisedButton(
-              onClick = {
-                val sep = if (isUrdu) "۔ " else ". "
-                onSpeakExercise("$title$sep${steps.joinToString(sep)}")
-              },
-              testTagName = "exercise_speak_${exercise.id}",
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+          val narrow = maxWidth < 320.dp && category != AccessibilityCategory.DEAF_HARD_OF_HEARING
+          if (narrow) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+              SukoonPrimaryButton(
+                onClick = { onToggleExerciseTimer(exercise) },
+                testTagName = "exercise_timer_${exercise.id}",
+                modifier = Modifier.fillMaxWidth(),
+              ) {
+                Icon(
+                  imageVector = if (isRunning) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                  contentDescription = null,
+                  tint = tokens.onPrimary,
+                  modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                  text = if (isRunning) strings.stopStepTimer else strings.startStepTimer,
+                  style = MaterialTheme.typography.labelLarge,
+                  color = tokens.onPrimary,
+                )
+              }
+              SukoonRaisedButton(
+                onClick = {
+                  val sep = if (isUrdu) "۔ " else ". "
+                  onSpeakExercise("$title$sep${steps.joinToString(sep)}")
+                },
+                testTagName = "exercise_speak_${exercise.id}",
+                modifier = Modifier.fillMaxWidth(),
+              ) {
+                Icon(
+                  imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                  contentDescription = strings.readStepsAloud,
+                  tint = tokens.accentText,
+                  modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                  text = strings.readStepsAloud,
+                  style = MaterialTheme.typography.labelSmall,
+                  color = tokens.ink,
+                )
+              }
+            }
+          } else {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-              Icon(
-                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                contentDescription = strings.readStepsAloud,
-                tint = tokens.accentText,
-                modifier = Modifier.size(18.dp),
-              )
-              Spacer(modifier = Modifier.width(4.dp))
-              Text(
-                text = strings.readStepsAloud,
-                style = MaterialTheme.typography.labelSmall,
-                color = tokens.ink,
-              )
+              SukoonPrimaryButton(
+                onClick = { onToggleExerciseTimer(exercise) },
+                testTagName = "exercise_timer_${exercise.id}",
+                modifier = Modifier.weight(1f),
+              ) {
+                Icon(
+                  imageVector = if (isRunning) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                  contentDescription = null,
+                  tint = tokens.onPrimary,
+                  modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                  text = if (isRunning) strings.stopStepTimer else strings.startStepTimer,
+                  style = MaterialTheme.typography.labelLarge,
+                  color = tokens.onPrimary,
+                )
+              }
+
+              if (category != AccessibilityCategory.DEAF_HARD_OF_HEARING) {
+                SukoonRaisedButton(
+                  onClick = {
+                    val sep = if (isUrdu) "۔ " else ". "
+                    onSpeakExercise("$title$sep${steps.joinToString(sep)}")
+                  },
+                  testTagName = "exercise_speak_${exercise.id}",
+                ) {
+                  Icon(
+                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                    contentDescription = strings.readStepsAloud,
+                    tint = tokens.accentText,
+                    modifier = Modifier.size(18.dp),
+                  )
+                  Spacer(modifier = Modifier.width(4.dp))
+                  Text(
+                    text = strings.readStepsAloud,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tokens.ink,
+                  )
+                }
+              }
             }
           }
         }

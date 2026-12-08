@@ -13,6 +13,8 @@ import com.example.data.content.TailoredExercise
 import com.example.data.local.AccentOption
 import com.example.data.local.AccessibilityCategory
 import com.example.data.local.DailyWellnessEntity
+import com.example.data.local.EnglishFontOption
+import com.example.data.local.FontSizeOption
 import com.example.data.local.JournalEntryEntity
 import com.example.data.local.MedicationReminderEntity
 import com.example.data.local.MoodCheckInEntity
@@ -270,6 +272,16 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
   fun selectSurfaceMode(mode: SurfaceMode) {
     feedback.vibrateGentle(uiState.value.prefs.hapticFeedback, 25L)
     viewModelScope.launch { prefsManager.setSurfaceMode(mode) }
+  }
+
+  fun selectFontSize(option: FontSizeOption) {
+    feedback.vibrateGentle(uiState.value.prefs.hapticFeedback, 20L)
+    viewModelScope.launch { prefsManager.setFontSize(option) }
+  }
+
+  fun selectEnglishFont(option: EnglishFontOption) {
+    feedback.vibrateGentle(uiState.value.prefs.hapticFeedback, 20L)
+    viewModelScope.launch { prefsManager.setEnglishFont(option) }
   }
 
   fun toggleLargeText() {

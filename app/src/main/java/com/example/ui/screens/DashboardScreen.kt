@@ -3,11 +3,10 @@ package com.example.ui.screens
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -27,6 +25,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Cyclone
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -162,7 +161,7 @@ fun DashboardScreen(
       }
     }
 
-    // 1. TOP PRIORITY: Daily Motivation Quotes + 31-Day Islamic Inspiration (Auto Day/Night)
+    // 1. TOP PRIORITY: Daily Inspiration & Motivation (Auto Day/Night)
     SukoonCard {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -186,6 +185,7 @@ fun DashboardScreen(
             color = tokens.ink,
           )
         }
+        Spacer(modifier = Modifier.width(6.dp))
         Text(
           text = if (state.isDaytime) strings.autoDayGreeting else strings.autoNightGreeting,
           style = MaterialTheme.typography.labelSmall,
@@ -200,26 +200,21 @@ fun DashboardScreen(
           IslamicContentType.STORY -> strings.typeStory
         }
 
-      // Daily Islamic Card Well
+      // Daily Islamic Reading Preview Card
       SukoonWell(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
           Text(
             text = "${strings.dayCyclePrefix} ${islamic.dayNumber}/31 • $islamicTypeLabel",
             style = MaterialTheme.typography.labelSmall,
             color = tokens.accentText,
           )
           Text(
-            text = if (isUrdu) islamic.sourceUr else islamic.sourceEn,
+            text = "${strings.islamicReferenceLabel}: ${if (isUrdu) islamic.sourceUr else islamic.sourceEn}",
             style = MaterialTheme.typography.labelSmall,
             color = tokens.inkMuted,
           )
         }
 
-        // Arabic Verse / Hadith Text strictly in Arabic font & RTL direction
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
           Text(
             text = islamic.arabicText,
@@ -282,32 +277,40 @@ fun DashboardScreen(
         SukoonRaisedButton(
           onClick = onNextIslamicDay,
           testTagName = "home_next_islamic_day_button",
-        ) {
-          Icon(
-            imageVector = Icons.Filled.Refresh,
-            contentDescription = strings.nextQuote,
-            tint = tokens.accentText,
-            modifier = Modifier.size(18.dp),
-          )
-        }
-        SukoonRaisedButton(
-          onClick = { onNavigate(SukoonDestination.ISLAMIC_SERIES) },
-          testTagName = "home_browse_islamic_series_button",
           modifier = Modifier.weight(1f),
         ) {
           Icon(
-            imageVector = Icons.AutoMirrored.Filled.MenuBook,
-            contentDescription = null,
+            imageVector = Icons.Filled.Refresh,
+            contentDescription = strings.nextEntry,
             tint = tokens.accentText,
             modifier = Modifier.size(18.dp),
           )
           Spacer(modifier = Modifier.width(4.dp))
           Text(
-            text = strings.browseIslamicSeries,
+            text = strings.nextEntry,
             style = MaterialTheme.typography.labelSmall,
             color = tokens.ink,
           )
         }
+      }
+
+      SukoonRaisedButton(
+        onClick = { onNavigate(SukoonDestination.ISLAMIC_SERIES) },
+        testTagName = "home_browse_islamic_series_button",
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Icon(
+          imageVector = Icons.AutoMirrored.Filled.MenuBook,
+          contentDescription = null,
+          tint = tokens.accentText,
+          modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+          text = strings.browseIslamicSeries,
+          style = MaterialTheme.typography.labelLarge,
+          color = tokens.ink,
+        )
       }
 
       // Daily Motivation Quote Well
@@ -439,9 +442,11 @@ fun DashboardScreen(
       }
     }
 
-    // 2A. PRIORITY CORE FEATURE 1: NUTRITION
+    // 2A. SEPARATE CORE FEATURE 1: NUTRITION (Strictly food, balance, hydration & BMI — zero religious mixing)
     val dailyTip =
-      NutritionAndBmiCatalog.sunnahTips[state.islamicDayOffset.mod(NutritionAndBmiCatalog.sunnahTips.size)]
+      NutritionAndBmiCatalog.healthyEatingTips[
+        state.islamicDayOffset.mod(NutritionAndBmiCatalog.healthyEatingTips.size)
+      ]
     SukoonCard {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -485,7 +490,7 @@ fun DashboardScreen(
       }
     }
 
-    // 2B. PRIORITY CORE FEATURE 2: EXERCISE
+    // 2B. CORE FEATURE 2: EXERCISE
     SukoonCard {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -504,6 +509,7 @@ fun DashboardScreen(
             color = tokens.accentText,
           )
         }
+        Spacer(modifier = Modifier.width(8.dp))
         SukoonWell(cornerRadius = 12.dp, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
           Text(
             text = "${state.todayWellness.stretchMinutes}m",
@@ -532,7 +538,7 @@ fun DashboardScreen(
       }
     }
 
-    // 2C. PRIORITY CORE FEATURE 3: DAILY MEAL & REST
+    // 2C. CORE FEATURE 3: DAILY MEAL & REST
     val sleepHours = state.todayWellness.sleepMinutes / 60
     val sleepMins = state.todayWellness.sleepMinutes % 60
     SukoonCard {
@@ -598,7 +604,7 @@ fun DashboardScreen(
       }
     }
 
-    // 2D. PRIORITY CORE FEATURE 4: WATER INTAKE
+    // 2D. CORE FEATURE 4: WATER INTAKE (Responsive container layout — zero IntrinsicSize clipping)
     SukoonCard {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -617,58 +623,95 @@ fun DashboardScreen(
           modifier = Modifier.size(20.dp),
         )
       }
-      Row(
-        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        SukoonWell(modifier = Modifier.weight(1f).fillMaxHeight()) {
-          Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-              text = "${state.todayWellness.waterGlasses}",
-              style = MaterialTheme.typography.displaySmall,
-              color = tokens.ink,
+      BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val compactWidth = maxWidth < 330.dp
+        if (compactWidth) {
+          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            WaterCounterWell(
+              waterGlasses = state.todayWellness.waterGlasses,
+              targetWaterGlasses = state.todayWellness.targetWaterGlasses,
+              modifier = Modifier.fillMaxWidth(),
             )
-            Text(
-              text = " / ${state.todayWellness.targetWaterGlasses}",
-              style = MaterialTheme.typography.bodyMedium,
-              color = tokens.inkMuted,
-              modifier = Modifier.padding(bottom = 4.dp),
-            )
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              SukoonRaisedButton(
+                onClick = { onAddWater(-1) },
+                testTagName = "dashboard_remove_water_button",
+              ) {
+                Icon(
+                  imageVector = Icons.Filled.Remove,
+                  contentDescription = strings.waterIntakeTitle,
+                  tint = tokens.inkMuted,
+                  modifier = Modifier.size(18.dp),
+                )
+              }
+              SukoonPrimaryButton(
+                onClick = { onAddWater(1) },
+                testTagName = "dashboard_add_water_button",
+                modifier = Modifier.weight(1f),
+              ) {
+                Icon(
+                  imageVector = Icons.Filled.Add,
+                  contentDescription = null,
+                  tint = tokens.onPrimary,
+                  modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                  text = strings.addGlass,
+                  style = MaterialTheme.typography.labelLarge,
+                  color = tokens.onPrimary,
+                )
+              }
+            }
           }
-        }
-        SukoonRaisedButton(
-          onClick = { onAddWater(-1) },
-          testTagName = "dashboard_remove_water_button",
-        ) {
-          Icon(
-            imageVector = Icons.Filled.Remove,
-            contentDescription = strings.waterIntakeTitle,
-            tint = tokens.inkMuted,
-            modifier = Modifier.size(18.dp),
-          )
-        }
-        SukoonPrimaryButton(
-          onClick = { onAddWater(1) },
-          testTagName = "dashboard_add_water_button",
-        ) {
-          Icon(
-            imageVector = Icons.Filled.Add,
-            contentDescription = null,
-            tint = tokens.onPrimary,
-            modifier = Modifier.size(18.dp),
-          )
-          Spacer(modifier = Modifier.width(4.dp))
-          Text(
-            text = strings.addGlass,
-            style = MaterialTheme.typography.labelLarge,
-            color = tokens.onPrimary,
-          )
+        } else {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            WaterCounterWell(
+              waterGlasses = state.todayWellness.waterGlasses,
+              targetWaterGlasses = state.todayWellness.targetWaterGlasses,
+              modifier = Modifier.weight(1f),
+            )
+            SukoonRaisedButton(
+              onClick = { onAddWater(-1) },
+              testTagName = "dashboard_remove_water_button",
+            ) {
+              Icon(
+                imageVector = Icons.Filled.Remove,
+                contentDescription = strings.waterIntakeTitle,
+                tint = tokens.inkMuted,
+                modifier = Modifier.size(18.dp),
+              )
+            }
+            SukoonPrimaryButton(
+              onClick = { onAddWater(1) },
+              testTagName = "dashboard_add_water_button",
+            ) {
+              Icon(
+                imageVector = Icons.Filled.Add,
+                contentDescription = null,
+                tint = tokens.onPrimary,
+                modifier = Modifier.size(18.dp),
+              )
+              Spacer(modifier = Modifier.width(4.dp))
+              Text(
+                text = strings.addGlass,
+                style = MaterialTheme.typography.labelLarge,
+                color = tokens.onPrimary,
+              )
+            }
+          }
         }
       }
     }
 
-    // 3. COMPACT WEEKLY MOOD TRACKER + GRAPH SHORTCUT
+    // 3. COMPACT WEEKLY MOOD TRACKER + MOOD TAB SHORTCUT
     val activeMood = state.todayWellness.moodKey
     val moodDisplayName = moodLabel(activeMood, strings)
     SukoonCard {
@@ -689,6 +732,7 @@ fun DashboardScreen(
             color = tokens.accentText,
           )
         }
+        Spacer(modifier = Modifier.width(8.dp))
         SukoonRaisedButton(
           onClick = { onNavigate(SukoonDestination.MOOD_HISTORY) },
           testTagName = "home_mood_graph_button",
@@ -708,7 +752,6 @@ fun DashboardScreen(
         }
       }
 
-      // Compact 7-day bar preview
       val last7 = state.recentWellness.take(7).reversed()
       if (last7.isNotEmpty()) {
         SukoonWell(modifier = Modifier.fillMaxWidth()) {
@@ -852,6 +895,44 @@ fun DashboardScreen(
           Text(strings.pageMeds, style = MaterialTheme.typography.labelSmall, color = tokens.ink)
         }
       }
+      SukoonRaisedButton(
+        onClick = { onNavigate(SukoonDestination.TRACK) },
+        testTagName = "home_shortcut_track",
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Icon(
+          imageVector = Icons.Filled.Checklist,
+          contentDescription = null,
+          tint = tokens.accentText,
+          modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(strings.openTrackPage, style = MaterialTheme.typography.labelSmall, color = tokens.ink)
+      }
+    }
+  }
+}
+
+@Composable
+private fun WaterCounterWell(
+  waterGlasses: Int,
+  targetWaterGlasses: Int,
+  modifier: Modifier = Modifier,
+) {
+  val tokens = LocalSukoonTokens.current
+  SukoonWell(modifier = modifier) {
+    Row(verticalAlignment = Alignment.Bottom) {
+      Text(
+        text = "$waterGlasses",
+        style = MaterialTheme.typography.displaySmall,
+        color = tokens.ink,
+      )
+      Text(
+        text = " / $targetWaterGlasses",
+        style = MaterialTheme.typography.bodyMedium,
+        color = tokens.inkMuted,
+        modifier = Modifier.padding(bottom = 4.dp),
+      )
     }
   }
 }

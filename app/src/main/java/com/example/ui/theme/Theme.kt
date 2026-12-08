@@ -9,6 +9,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.example.data.local.AccentOption
+import com.example.data.local.EnglishFontOption
+import com.example.data.local.FontSizeOption
 import com.example.data.local.SurfaceMode
 
 val LocalSukoonTokens =
@@ -21,11 +23,17 @@ fun SukoonTheme(
   surfaceMode: SurfaceMode,
   accentOption: AccentOption,
   isUrdu: Boolean,
-  largeText: Boolean,
+  fontSizeOption: FontSizeOption,
+  englishFontOption: EnglishFontOption,
   content: @Composable () -> Unit,
 ) {
   val tokens = buildSukoonTokens(surfaceMode, accentOption)
-  val typography = buildSukoonTypography(isUrdu = isUrdu, largeText = largeText)
+  val typography =
+    buildSukoonTypography(
+      isUrdu = isUrdu,
+      fontSizeOption = fontSizeOption,
+      englishFontOption = englishFontOption,
+    )
   val layoutDirection = if (isUrdu) LayoutDirection.Rtl else LayoutDirection.Ltr
 
   val colorScheme =
@@ -35,10 +43,12 @@ fun SukoonTheme(
         onPrimary = tokens.onPrimary,
         background = tokens.canvasBg,
         onBackground = tokens.ink,
-        surface = tokens.cardTop,
+        surface = tokens.dialogOpaqueBg,
         onSurface = tokens.ink,
         surfaceVariant = tokens.wellTop,
         onSurfaceVariant = tokens.inkMuted,
+        surfaceContainerHigh = tokens.dialogOpaqueBg,
+        surfaceContainer = tokens.drawerOpaqueBg,
         outline = tokens.cardBorder,
       )
     } else {
@@ -47,10 +57,12 @@ fun SukoonTheme(
         onPrimary = tokens.onPrimary,
         background = tokens.canvasBg,
         onBackground = tokens.ink,
-        surface = tokens.cardTop,
+        surface = tokens.dialogOpaqueBg,
         onSurface = tokens.ink,
         surfaceVariant = tokens.wellTop,
         onSurfaceVariant = tokens.inkMuted,
+        surfaceContainerHigh = tokens.dialogOpaqueBg,
+        surfaceContainer = tokens.drawerOpaqueBg,
         outline = tokens.cardBorder,
       )
     }

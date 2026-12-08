@@ -7,8 +7,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
@@ -265,15 +269,26 @@ private fun MedicationEditorDialog(
   onDismiss: () -> Unit,
   onConfirm: (name: String, time: String, note: String) -> Unit,
 ) {
+  val tokens = LocalSukoonTokens.current
   var name by remember { mutableStateOf(initialName) }
   var time by remember { mutableStateOf(initialTime) }
   var note by remember { mutableStateOf(initialNote) }
 
   AlertDialog(
     onDismissRequest = onDismiss,
+    containerColor = tokens.dialogOpaqueBg,
+    titleContentColor = tokens.ink,
+    textContentColor = tokens.ink,
     title = { Text(dialogTitle) },
     text = {
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+      Column(
+        modifier =
+          Modifier
+            .heightIn(max = 380.dp)
+            .verticalScroll(rememberScrollState())
+            .imePadding(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
         OutlinedTextField(
           value = name,
           onValueChange = { name = it },

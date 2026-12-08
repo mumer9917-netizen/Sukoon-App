@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,15 +28,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AccessibilityNew
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Mood
 import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.School
@@ -46,9 +45,9 @@ import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AccessibilityNew
 import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Medication
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Mood
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -87,12 +87,13 @@ enum class SukoonDestination {
   HOME,
   DIARY,
   EXERCISE,
+  MOOD_HISTORY,
+  TRACK,
   MEDS,
   SETTINGS,
   MEDITATION,
   MOTIVATION_COURSE,
   NOURISHMENT,
-  MOOD_HISTORY,
   ISLAMIC_SERIES,
   ABOUT_APP,
   PRIVACY_SECURITY,
@@ -108,11 +109,13 @@ fun SukoonCard(
   val tokens = LocalSukoonTokens.current
   val shape = RoundedCornerShape(cornerRadius)
   val borderWidth = if (tokens.surfaceMode == SurfaceMode.HIGH_CONTRAST) 1.5.dp else 1.dp
+  val shadowElev = if (tokens.surfaceMode == SurfaceMode.TACTILE_LIGHT) 4.dp else 0.dp
 
   Column(
     modifier =
       modifier
         .fillMaxWidth()
+        .shadow(elevation = shadowElev, shape = shape, clip = false)
         .clip(shape)
         .background(
           brush = Brush.verticalGradient(listOf(tokens.cardTop, tokens.cardBottom)),
@@ -166,7 +169,7 @@ fun SukoonPrimaryButton(
   content: @Composable RowScope.() -> Unit,
 ) {
   val tokens = LocalSukoonTokens.current
-  val shape = CircleShape
+  val shape = RoundedCornerShape(16.dp)
   val bgColors =
     if (enabled) {
       listOf(tokens.accent.highlight.copy(alpha = 0.85f), tokens.accent.base, tokens.accent.deep)
@@ -189,8 +192,8 @@ fun SukoonPrimaryButton(
           shape = shape,
         )
         .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-        .padding(horizontal = 16.dp, vertical = 12.dp),
-    horizontalArrangement = Arrangement.Center,
+        .padding(horizontal = 14.dp, vertical = 12.dp),
+    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     verticalAlignment = Alignment.CenterVertically,
     content = content,
   )
@@ -205,12 +208,12 @@ fun SukoonRaisedButton(
   content: @Composable RowScope.() -> Unit,
 ) {
   val tokens = LocalSukoonTokens.current
-  val shape = CircleShape
+  val shape = RoundedCornerShape(16.dp)
   val bgColors =
     if (selected) listOf(tokens.wellTop, tokens.wellBottom)
     else listOf(tokens.raisedTop, tokens.raisedBottom)
   val borderColor =
-    if (selected) tokens.accentText.copy(alpha = 0.7f) else tokens.raisedBorder
+    if (selected) tokens.accentText.copy(alpha = 0.8f) else tokens.raisedBorder
   val tagMod = if (testTagName.isNotEmpty()) modifier.testTag(testTagName) else modifier
 
   Row(
@@ -222,7 +225,7 @@ fun SukoonRaisedButton(
         .border(width = if (selected) 1.5.dp else 1.dp, color = borderColor, shape = shape)
         .clickable(role = Role.Button, onClick = onClick)
         .padding(horizontal = 12.dp, vertical = 10.dp),
-    horizontalArrangement = Arrangement.Center,
+    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     verticalAlignment = Alignment.CenterVertically,
     content = content,
   )
@@ -254,7 +257,7 @@ fun SukoonHeader(
           Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
@@ -274,7 +277,7 @@ fun SukoonHeader(
         }
 
         Column(
-          modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+          modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
           verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
           Text(
@@ -326,15 +329,16 @@ fun SukoonHeader(
           val targets =
             listOf(
               Triple(SukoonDestination.HOME, strings.pageHome, "home"),
-              Triple(SukoonDestination.ISLAMIC_SERIES, strings.browseIslamicSeries, "quran hadith islamic story"),
               Triple(SukoonDestination.DIARY, strings.pageDiary, "diary journal calendar notes"),
-              Triple(SukoonDestination.MEDITATION, strings.pageMeditation, "meditation calm breathing grounding"),
               Triple(SukoonDestination.EXERCISE, strings.pageExercise, "exercise stretch wheelchair"),
-              Triple(SukoonDestination.MOTIVATION_COURSE, strings.pageMotivationCourse, "motivation course lessons"),
-              Triple(SukoonDestination.NOURISHMENT, strings.pageNourishment, "nourishment nutrition bmi barakah protein vitamins"),
               Triple(SukoonDestination.MOOD_HISTORY, strings.pageMoodHistory, "mood graph weekly history"),
-              Triple(SukoonDestination.MEDS, strings.pageMeds, "medications reminders"),
-              Triple(SukoonDestination.SETTINGS, strings.pageSettings, "settings theme language notifications"),
+              Triple(SukoonDestination.TRACK, strings.pageTrack, "track routine water sleep meals"),
+              Triple(SukoonDestination.ISLAMIC_SERIES, strings.browseIslamicSeries, "quran hadith islamic history"),
+              Triple(SukoonDestination.NOURISHMENT, strings.pageNourishment, "nutrition bmi food water protein vitamins"),
+              Triple(SukoonDestination.MEDITATION, strings.pageMeditation, "meditation calm breathing grounding"),
+              Triple(SukoonDestination.MOTIVATION_COURSE, strings.pageMotivationCourse, "motivation course lessons"),
+              Triple(SukoonDestination.MEDS, strings.pageMeds, "medications medicine reminders"),
+              Triple(SukoonDestination.SETTINGS, strings.pageSettings, "settings theme font language notifications"),
               Triple(SukoonDestination.ABOUT_APP, strings.pageAboutApp, "about features version creator"),
               Triple(SukoonDestination.PRIVACY_SECURITY, strings.pagePrivacySecurity, "privacy offline security backup"),
             ).filter { (_, label, keywords) ->
@@ -360,6 +364,7 @@ fun SukoonHeader(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
                     color = tokens.ink,
+                    textAlign = TextAlign.Center,
                   )
                 }
               }
@@ -387,16 +392,26 @@ fun SukoonDrawerSheet(
   onSelectDestination: (SukoonDestination) -> Unit,
 ) {
   val tokens = LocalSukoonTokens.current
-  val drawerItems =
+
+  val primarySection =
     listOf(
       Triple(SukoonDestination.HOME, strings.pageHome, Icons.Filled.Home),
       Triple(SukoonDestination.DIARY, strings.pageDiary, Icons.Filled.Book),
-      Triple(SukoonDestination.MEDITATION, strings.pageMeditation, Icons.Filled.SelfImprovement),
       Triple(SukoonDestination.EXERCISE, strings.pageExercise, Icons.Filled.AccessibilityNew),
-      Triple(SukoonDestination.MOTIVATION_COURSE, strings.pageMotivationCourse, Icons.Filled.School),
-      Triple(SukoonDestination.NOURISHMENT, strings.pageNourishment, Icons.Filled.Restaurant),
-      Triple(SukoonDestination.MOOD_HISTORY, strings.pageMoodHistory, Icons.Filled.Insights),
+      Triple(SukoonDestination.MOOD_HISTORY, strings.pageMoodHistory, Icons.Filled.Mood),
+      Triple(SukoonDestination.TRACK, strings.pageTrack, Icons.Filled.Checklist),
+    )
+
+  val wellnessSection =
+    listOf(
       Triple(SukoonDestination.ISLAMIC_SERIES, strings.browseIslamicSeries, Icons.AutoMirrored.Filled.MenuBook),
+      Triple(SukoonDestination.NOURISHMENT, strings.pageNourishment, Icons.Filled.Restaurant),
+      Triple(SukoonDestination.MEDITATION, strings.pageMeditation, Icons.Filled.SelfImprovement),
+      Triple(SukoonDestination.MOTIVATION_COURSE, strings.pageMotivationCourse, Icons.Filled.School),
+    )
+
+  val toolsSection =
+    listOf(
       Triple(SukoonDestination.MEDS, strings.pageMeds, Icons.Filled.Medication),
       Triple(SukoonDestination.SETTINGS, strings.pageSettings, Icons.Filled.Settings),
       Triple(SukoonDestination.ABOUT_APP, strings.pageAboutApp, Icons.Filled.Info),
@@ -404,18 +419,20 @@ fun SukoonDrawerSheet(
     )
 
   ModalDrawerSheet(
-    drawerContainerColor = tokens.headerBg,
+    drawerContainerColor = tokens.drawerOpaqueBg,
     drawerContentColor = tokens.ink,
+    drawerTonalElevation = 0.dp,
   ) {
     Column(
       modifier =
         Modifier
           .fillMaxWidth()
+          .background(tokens.drawerOpaqueBg)
           .verticalScroll(rememberScrollState())
           .statusBarsPadding()
           .navigationBarsPadding()
           .padding(horizontal = 16.dp, vertical = 14.dp),
-      verticalArrangement = Arrangement.spacedBy(8.dp),
+      verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
       Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -432,7 +449,7 @@ fun SukoonDrawerSheet(
               .clip(RoundedCornerShape(12.dp))
               .border(1.dp, tokens.cardBorder, RoundedCornerShape(12.dp)),
         )
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
           Text(
             text = strings.appTitle,
             style = MaterialTheme.typography.titleMedium,
@@ -448,7 +465,43 @@ fun SukoonDrawerSheet(
 
       HorizontalDivider(color = tokens.cardBorder)
 
-      drawerItems.forEach { (dest, label, icon) ->
+      toolsSection.take(2).forEach { (dest, label, icon) ->
+        DrawerNavRow(
+          label = label,
+          icon = icon,
+          selected = dest == currentDestination,
+          testTag = "drawer_item_${dest.name.lowercase()}",
+          onClick = { onSelectDestination(dest) },
+        )
+      }
+
+      HorizontalDivider(color = tokens.cardBorder, modifier = Modifier.padding(vertical = 2.dp))
+
+      wellnessSection.forEach { (dest, label, icon) ->
+        DrawerNavRow(
+          label = label,
+          icon = icon,
+          selected = dest == currentDestination,
+          testTag = "drawer_item_${dest.name.lowercase()}",
+          onClick = { onSelectDestination(dest) },
+        )
+      }
+
+      HorizontalDivider(color = tokens.cardBorder, modifier = Modifier.padding(vertical = 2.dp))
+
+      primarySection.forEach { (dest, label, icon) ->
+        DrawerNavRow(
+          label = label,
+          icon = icon,
+          selected = dest == currentDestination,
+          testTag = "drawer_item_${dest.name.lowercase()}",
+          onClick = { onSelectDestination(dest) },
+        )
+      }
+
+      HorizontalDivider(color = tokens.cardBorder, modifier = Modifier.padding(vertical = 2.dp))
+
+      toolsSection.drop(2).forEach { (dest, label, icon) ->
         DrawerNavRow(
           label = label,
           icon = icon,
@@ -535,6 +588,7 @@ fun AccentJewelPicker(
         text = strings.calmAccent,
         style = MaterialTheme.typography.labelLarge,
         color = tokens.inkMuted,
+        modifier = Modifier.weight(1f, fill = false),
       )
       Row(
         modifier =
@@ -611,6 +665,7 @@ fun SukoonBottomNav(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
       ) {
+        // Strictly 5 primary destinations: Home, Diary, Exercise, Mood, Track
         val items =
           listOf(
             Triple(SukoonDestination.HOME, strings.tabHome, Pair(Icons.Filled.Home, Icons.Outlined.Home)),
@@ -621,14 +676,14 @@ fun SukoonBottomNav(
               Pair(Icons.Filled.AccessibilityNew, Icons.Outlined.AccessibilityNew),
             ),
             Triple(
-              SukoonDestination.MEDS,
-              strings.tabMeds,
-              Pair(Icons.Filled.Medication, Icons.Outlined.Medication),
+              SukoonDestination.MOOD_HISTORY,
+              strings.tabMood,
+              Pair(Icons.Filled.Mood, Icons.Outlined.Mood),
             ),
             Triple(
-              SukoonDestination.SETTINGS,
-              strings.tabSettings,
-              Pair(Icons.Filled.Settings, Icons.Outlined.Settings),
+              SukoonDestination.TRACK,
+              strings.tabTrack,
+              Pair(Icons.Filled.Checklist, Icons.Outlined.Checklist),
             ),
           )
         items.forEach { (dest, label, icons) ->
@@ -676,7 +731,7 @@ fun SukoonBottomNav(
               textAlign = TextAlign.Center,
               softWrap = false,
               maxLines = 1,
-              overflow = TextOverflow.Clip,
+              overflow = TextOverflow.Visible,
             )
           }
         }

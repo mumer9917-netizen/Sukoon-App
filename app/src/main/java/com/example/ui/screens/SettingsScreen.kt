@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FontDownload
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
@@ -67,6 +69,8 @@ import com.example.R
 import com.example.data.content.AppStrings
 import com.example.data.local.AccentOption
 import com.example.data.local.AccessibilityCategory
+import com.example.data.local.EnglishFontOption
+import com.example.data.local.FontSizeOption
 import com.example.data.local.SukoonDatabase
 import com.example.data.local.SurfaceMode
 import com.example.ui.theme.AccentJewelPicker
@@ -76,6 +80,7 @@ import com.example.ui.theme.SukoonDestination
 import com.example.ui.theme.SukoonPrimaryButton
 import com.example.ui.theme.SukoonRaisedButton
 import com.example.ui.theme.SukoonWell
+import com.example.ui.theme.englishFontFamilyFor
 import com.example.ui.viewmodel.SukoonUiState
 import com.example.util.ReminderScheduler
 import java.text.SimpleDateFormat
@@ -93,7 +98,8 @@ fun SettingsScreen(
   onSelectSurfaceMode: (SurfaceMode) -> Unit,
   onSelectAccent: (AccentOption) -> Unit,
   onToggleLanguage: () -> Unit,
-  onToggleLargeText: () -> Unit,
+  onSelectFontSize: (FontSizeOption) -> Unit,
+  onSelectEnglishFont: (EnglishFontOption) -> Unit,
   onToggleAudio: () -> Unit,
   onToggleHaptics: () -> Unit,
   onToggleSimplified: () -> Unit,
@@ -183,39 +189,7 @@ fun SettingsScreen(
       }
     }
 
-    // 1. Brand Logo & Overview Card (Strict Single-Language Title)
-    SukoonCard {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-      ) {
-        Image(
-          painter = painterResource(id = R.drawable.img_sukoon_logo_1796648302744),
-          contentDescription = strings.appTitle,
-          contentScale = ContentScale.Crop,
-          modifier =
-            Modifier
-              .size(56.dp)
-              .clip(RoundedCornerShape(14.dp))
-              .border(1.dp, tokens.cardBorder, RoundedCornerShape(14.dp)),
-        )
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-          Text(
-            text = strings.appTitle,
-            style = MaterialTheme.typography.titleMedium,
-            color = tokens.ink,
-          )
-          Text(
-            text = strings.companionTagline,
-            style = MaterialTheme.typography.labelSmall,
-            color = tokens.inkMuted,
-          )
-        }
-      }
-    }
-
-    // 2. Personal Profile & Accessibility Category
+    // 1. Personal Profile
     SukoonCard {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -225,6 +199,7 @@ fun SettingsScreen(
         Row(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(8.dp),
+          modifier = Modifier.weight(1f),
         ) {
           Icon(
             imageVector = Icons.Filled.Person,
@@ -238,6 +213,7 @@ fun SettingsScreen(
             color = tokens.ink,
           )
         }
+        Spacer(modifier = Modifier.width(8.dp))
         SukoonRaisedButton(
           onClick = { showEditProfileDialog = true },
           testTagName = "settings_edit_profile_button",
@@ -285,7 +261,7 @@ fun SettingsScreen(
       }
     }
 
-    // 3. Light / Dark / High Contrast Theme & Accent Picker
+    // 2. Appearance & Themes
     SukoonCard {
       Text(
         text = strings.appearanceSection,
@@ -378,7 +354,7 @@ fun SettingsScreen(
       onSelect = onSelectAccent,
     )
 
-    // 4. Language & Accessibility Options
+    // 3. Language
     SukoonCard {
       Text(
         text = strings.languageSection,
@@ -421,56 +397,136 @@ fun SettingsScreen(
           )
         }
       }
+    }
 
+    // 4. Global Font Size (Small / Medium / Large) & 5. English Font Style (3 Options)
+    SukoonCard {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        Icon(
+          imageVector = Icons.Filled.FormatSize,
+          contentDescription = null,
+          tint = tokens.accentText,
+          modifier = Modifier.size(20.dp),
+        )
+        Text(
+          text = strings.fontSizeSection,
+          style = MaterialTheme.typography.titleMedium,
+          color = tokens.ink,
+        )
+      }
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        listOf(
+          Triple(FontSizeOption.SMALL, strings.fontSizeSmall, "settings_font_small"),
+          Triple(FontSizeOption.MEDIUM, strings.fontSizeMedium, "settings_font_medium"),
+          Triple(FontSizeOption.LARGE, strings.fontSizeLarge, "settings_font_large"),
+        ).forEach { (option, label, tag) ->
+          val selected = prefs.fontSize == option
+          SukoonRaisedButton(
+            onClick = { onSelectFontSize(option) },
+            selected = selected,
+            testTagName = tag,
+            modifier = Modifier.weight(1f),
+          ) {
+            Text(
+              text = label,
+              style = MaterialTheme.typography.labelSmall,
+              color = if (selected) tokens.ink else tokens.inkMuted,
+            )
+          }
+        }
+      }
+
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        Icon(
+          imageVector = Icons.Filled.FontDownload,
+          contentDescription = null,
+          tint = tokens.accentText,
+          modifier = Modifier.size(20.dp),
+        )
+        Text(
+          text = strings.englishFontSection,
+          style = MaterialTheme.typography.titleMedium,
+          color = tokens.ink,
+        )
+      }
+
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+          Triple(EnglishFontOption.NOTO_SANS, strings.englishFontNoto, "settings_en_font_noto"),
+          Triple(
+            EnglishFontOption.PLUS_JAKARTA_SANS,
+            strings.englishFontJakarta,
+            "settings_en_font_jakarta",
+          ),
+          Triple(
+            EnglishFontOption.MERRIWEATHER,
+            strings.englishFontMerriweather,
+            "settings_en_font_merriweather",
+          ),
+        ).forEach { (option, label, tag) ->
+          val selected = prefs.englishFont == option
+          SukoonRaisedButton(
+            onClick = { onSelectEnglishFont(option) },
+            selected = selected,
+            testTagName = tag,
+            modifier = Modifier.fillMaxWidth(),
+          ) {
+            Text(
+              text = label,
+              style =
+                MaterialTheme.typography.labelLarge.copy(
+                  fontFamily = englishFontFamilyFor(option)
+                ),
+              color = if (selected) tokens.ink else tokens.inkMuted,
+            )
+          }
+        }
+      }
+    }
+
+    // 6. Accessibility & 7. Audio, Vibration & Voice Speed
+    SukoonCard {
       Text(
         text = strings.accessibilitySection,
         style = MaterialTheme.typography.titleMedium,
         color = tokens.ink,
       )
 
-      Row(
+      SukoonRaisedButton(
+        onClick = onToggleSimplified,
+        selected = prefs.simplifiedLayout,
+        testTagName = "settings_simplified_layout",
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        SukoonRaisedButton(
-          onClick = onToggleLargeText,
-          selected = prefs.largeText,
-          testTagName = "settings_large_text",
-          modifier = Modifier.weight(1f),
-        ) {
-          Icon(
-            imageVector = Icons.Filled.FormatSize,
-            contentDescription = null,
-            tint = if (prefs.largeText) tokens.accentText else tokens.inkMuted,
-            modifier = Modifier.size(18.dp),
-          )
-          Spacer(modifier = Modifier.width(6.dp))
-          Text(
-            text = strings.largeText,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (prefs.largeText) tokens.ink else tokens.inkMuted,
-          )
-        }
-        SukoonRaisedButton(
-          onClick = onToggleSimplified,
-          selected = prefs.simplifiedLayout,
-          testTagName = "settings_simplified_layout",
-          modifier = Modifier.weight(1f),
-        ) {
-          Icon(
-            imageVector = Icons.Filled.ViewAgenda,
-            contentDescription = null,
-            tint = if (prefs.simplifiedLayout) tokens.accentText else tokens.inkMuted,
-            modifier = Modifier.size(18.dp),
-          )
-          Spacer(modifier = Modifier.width(6.dp))
-          Text(
-            text = strings.simplifiedView,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (prefs.simplifiedLayout) tokens.ink else tokens.inkMuted,
-          )
-        }
+        Icon(
+          imageVector = Icons.Filled.ViewAgenda,
+          contentDescription = null,
+          tint = if (prefs.simplifiedLayout) tokens.accentText else tokens.inkMuted,
+          modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+          text = strings.simplifiedView,
+          style = MaterialTheme.typography.labelLarge,
+          color = if (prefs.simplifiedLayout) tokens.ink else tokens.inkMuted,
+        )
       }
+
+      Text(
+        text = strings.audioVibrationSection,
+        style = MaterialTheme.typography.titleMedium,
+        color = tokens.ink,
+      )
 
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -544,7 +600,7 @@ fun SettingsScreen(
       }
     }
 
-    // 5. Daily Wellness Reminders (3 Automated Local Notifications)
+    // 8. Daily Wellness Reminders (3 Automated Local Notifications)
     SukoonCard {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -617,26 +673,13 @@ fun SettingsScreen(
       }
     }
 
-    // 6. Dedicated Settings Sub-Pages + Backup & Reset
+    // 9. Privacy & Offline Security
     SukoonCard {
-      SukoonRaisedButton(
-        onClick = { onNavigate(SukoonDestination.ABOUT_APP) },
-        testTagName = "settings_open_about_app",
-        modifier = Modifier.fillMaxWidth(),
-      ) {
-        Icon(
-          imageVector = Icons.Filled.Info,
-          contentDescription = null,
-          tint = tokens.accentText,
-          modifier = Modifier.size(18.dp),
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-          text = strings.pageAboutApp,
-          style = MaterialTheme.typography.labelLarge,
-          color = tokens.ink,
-        )
-      }
+      Text(
+        text = strings.privacyBackupSection,
+        style = MaterialTheme.typography.titleMedium,
+        color = tokens.ink,
+      )
 
       SukoonRaisedButton(
         onClick = { onNavigate(SukoonDestination.PRIVACY_SECURITY) },
@@ -743,9 +786,60 @@ fun SettingsScreen(
         )
       }
     }
+
+    // 10. About Application
+    SukoonCard {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+      ) {
+        Image(
+          painter = painterResource(id = R.drawable.img_sukoon_logo_1796648302744),
+          contentDescription = strings.appTitle,
+          contentScale = ContentScale.Crop,
+          modifier =
+            Modifier
+              .size(52.dp)
+              .clip(RoundedCornerShape(14.dp))
+              .border(1.dp, tokens.cardBorder, RoundedCornerShape(14.dp)),
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Text(
+            text = strings.appTitle,
+            style = MaterialTheme.typography.titleMedium,
+            color = tokens.ink,
+          )
+          Text(
+            text = "${strings.appVersionLabel} • ${strings.creatorName}",
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.accentText,
+          )
+        }
+      }
+
+      SukoonRaisedButton(
+        onClick = { onNavigate(SukoonDestination.ABOUT_APP) },
+        testTagName = "settings_open_about_app",
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Icon(
+          imageVector = Icons.Filled.Info,
+          contentDescription = null,
+          tint = tokens.accentText,
+          modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+          text = strings.pageAboutApp,
+          style = MaterialTheme.typography.labelLarge,
+          color = tokens.ink,
+        )
+      }
+    }
   }
 
-  // Edit Profile Dialog
+  // Edit Profile Dialog (Opaque Background + Keyboard Aware)
   if (showEditProfileDialog) {
     var editName by remember { mutableStateOf(prefs.userName) }
     var editDob by remember { mutableStateOf(prefs.userDob) }
@@ -755,10 +849,17 @@ fun SettingsScreen(
 
     AlertDialog(
       onDismissRequest = { showEditProfileDialog = false },
+      containerColor = tokens.dialogOpaqueBg,
+      titleContentColor = tokens.ink,
+      textContentColor = tokens.ink,
       title = { Text(strings.editProfile) },
       text = {
         Column(
-          modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+          modifier =
+            Modifier
+              .heightIn(max = 420.dp)
+              .verticalScroll(rememberScrollState())
+              .imePadding(),
           verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
           OutlinedTextField(
@@ -847,14 +948,20 @@ fun SettingsScreen(
     }
   }
 
-  // Set 4-Digit PIN Dialog
+  // Set 4-Digit PIN Dialog (Opaque + Keyboard Aware)
   if (showSetPinDialog) {
     var pinInput by remember { mutableStateOf("") }
     AlertDialog(
       onDismissRequest = { showSetPinDialog = false },
+      containerColor = tokens.dialogOpaqueBg,
+      titleContentColor = tokens.ink,
+      textContentColor = tokens.ink,
       title = { Text(strings.setPinTitle) },
       text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+          modifier = Modifier.imePadding(),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
           Text(strings.enter4Digits, style = MaterialTheme.typography.bodyMedium)
           OutlinedTextField(
             value = pinInput,
@@ -885,10 +992,13 @@ fun SettingsScreen(
     )
   }
 
-  // Clear / Reset All Data Confirmation Dialog
+  // Clear / Reset All Data Confirmation Dialog (Opaque)
   if (showResetConfirmDialog) {
     AlertDialog(
       onDismissRequest = { showResetConfirmDialog = false },
+      containerColor = tokens.dialogOpaqueBg,
+      titleContentColor = tokens.ink,
+      textContentColor = tokens.ink,
       title = { Text(strings.resetConfirmTitle) },
       text = { Text(strings.resetConfirmBody) },
       confirmButton = {

@@ -12,11 +12,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -588,15 +592,26 @@ private fun DiaryEntryEditorDialog(
   onDismiss: () -> Unit,
   onConfirm: (title: String, body: String, moodTag: String, isWin: Boolean) -> Unit,
 ) {
+  val tokens = LocalSukoonTokens.current
   var title by remember { mutableStateOf(initialTitle) }
   var body by remember { mutableStateOf(initialBody) }
   var isWin by remember { mutableStateOf(initialIsWin) }
 
   AlertDialog(
     onDismissRequest = onDismiss,
+    containerColor = tokens.dialogOpaqueBg,
+    titleContentColor = tokens.ink,
+    textContentColor = tokens.ink,
     title = { Text(dialogTitle) },
     text = {
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+      Column(
+        modifier =
+          Modifier
+            .heightIn(max = 380.dp)
+            .verticalScroll(rememberScrollState())
+            .imePadding(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
         OutlinedTextField(
           value = title,
           onValueChange = { title = it },

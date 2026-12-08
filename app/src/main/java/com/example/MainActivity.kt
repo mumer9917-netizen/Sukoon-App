@@ -6,8 +6,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -54,6 +58,7 @@ import com.example.ui.screens.PrivacyConsentScreen
 import com.example.ui.screens.PrivacySecurityScreen
 import com.example.ui.screens.ProfileSetupScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.TrackScreen
 import com.example.ui.theme.LocalSukoonTokens
 import com.example.ui.theme.SukoonBottomNav
 import com.example.ui.theme.SukoonDestination
@@ -104,7 +109,8 @@ fun SukoonApp(viewModel: SukoonViewModel = viewModel()) {
     surfaceMode = prefs.surfaceMode,
     accentOption = prefs.accent,
     isUrdu = prefs.isUrdu,
-    largeText = prefs.largeText,
+    fontSizeOption = prefs.fontSize,
+    englishFontOption = prefs.englishFont,
   ) {
     val tokens = LocalSukoonTokens.current
 
@@ -161,12 +167,13 @@ fun SukoonApp(viewModel: SukoonViewModel = viewModel()) {
             }
             SukoonDestination.DIARY -> strings.pageDiary
             SukoonDestination.EXERCISE -> strings.pageExercise
+            SukoonDestination.MOOD_HISTORY -> strings.pageMoodHistory
+            SukoonDestination.TRACK -> strings.pageTrack
             SukoonDestination.MEDS -> strings.pageMeds
             SukoonDestination.SETTINGS -> strings.pageSettings
             SukoonDestination.MEDITATION -> strings.pageMeditation
             SukoonDestination.MOTIVATION_COURSE -> strings.pageMotivationCourse
             SukoonDestination.NOURISHMENT -> strings.pageNourishment
-            SukoonDestination.MOOD_HISTORY -> strings.pageMoodHistory
             SukoonDestination.ISLAMIC_SERIES -> strings.browseIslamicSeries
             SukoonDestination.ABOUT_APP -> strings.pageAboutApp
             SukoonDestination.PRIVACY_SECURITY -> strings.pagePrivacySecurity
@@ -185,13 +192,14 @@ fun SukoonApp(viewModel: SukoonViewModel = viewModel()) {
             SukoonDestination.HOME,
             SukoonDestination.DIARY,
             SukoonDestination.EXERCISE,
-            SukoonDestination.MEDS,
-            SukoonDestination.SETTINGS,
+            SukoonDestination.MOOD_HISTORY,
+            SukoonDestination.TRACK,
           )
         val showBackButton = state.currentDestination !in primaryTabs
 
         ModalNavigationDrawer(
           drawerState = drawerState,
+          scrimColor = Color.Black.copy(alpha = 0.62f),
           drawerContent = {
             SukoonDrawerSheet(
               currentDestination = state.currentDestination,
@@ -234,10 +242,13 @@ fun SukoonApp(viewModel: SukoonViewModel = viewModel()) {
                 )
               },
             ) { innerPadding ->
-              Crossfade(
+              AnimatedContent(
                 targetState = state.currentDestination,
-                animationSpec = tween(durationMillis = 160),
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                transitionSpec = {
+                  fadeIn(animationSpec = tween(durationMillis = 140)) togetherWith
+                    fadeOut(animationSpec = tween(durationMillis = 80))
+                },
+                modifier = Modifier.fillMaxSize().padding(innerPadding).imePadding(),
                 label = "screenTransition",
               ) { dest ->
                 LazyColumn(
@@ -284,6 +295,24 @@ fun SukoonApp(viewModel: SukoonViewModel = viewModel()) {
                           onAddStretchMinutes = viewModel::addStretchMinutes,
                         )
 
+                      SukoonDestination.MOOD_HISTORY ->
+                        MoodHistoryScreen(
+                          state = state,
+                          strings = strings,
+                          onLogMood = viewModel::logMood,
+                          onNavigate = viewModel::navigateTo,
+                        )
+
+                      SukoonDestination.TRACK ->
+                        TrackScreen(
+                          state = state,
+                          strings = strings,
+                          onAddWater = viewModel::updateWater,
+                          onToggleMeal = viewModel::toggleMeal,
+                          onAdjustSleep = viewModel::adjustSleep,
+                          onNavigate = viewModel::navigateTo,
+                        )
+
                       SukoonDestination.MEDS ->
                         MedicationsScreen(
                           state = state,
@@ -304,7 +333,8 @@ fun SukoonApp(viewModel: SukoonViewModel = viewModel()) {
                           onSelectSurfaceMode = viewModel::selectSurfaceMode,
                           onSelectAccent = viewModel::selectAccent,
                           onToggleLanguage = viewModel::toggleLanguage,
-                          onToggleLargeText = viewModel::toggleLargeText,
+                          onSelectFontSize = viewModel::selectFontSize,
+                          onSelectEnglishFont = viewModel::selectEnglishFont,
                           onToggleAudio = viewModel::toggleAudioFeedback,
                           onToggleHaptics = viewModel::toggleHapticFeedback,
                           onToggleSimplified = viewModel::toggleSimplifiedLayout,
@@ -339,19 +369,16 @@ fun SukoonApp(viewModel: SukoonViewModel = viewModel()) {
                         NourishmentScreen(
                           state = state,
                           strings = strings,
-                        )
-
-                      SukoonDestination.MOOD_HISTORY ->
-                        MoodHistoryScreen(
-                          state = state,
-                          strings = strings,
-                          onLogMood = viewModel::logMood,
+                          onAddWater = viewModel::updateWater,
+                          onToggleMeal = viewModel::toggleMeal,
                         )
 
                       SukoonDestination.ISLAMIC_SERIES ->
                         IslamicSeriesScreen(
                           state = state,
                           strings = strings,
+                          onPrevDay = viewModel::prevIslamicDay,
+                          onNextDay = viewModel::nextIslamicDay,
                           onSpeakText = viewModel::speakText,
                         )
 

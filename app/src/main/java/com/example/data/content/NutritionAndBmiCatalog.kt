@@ -1,6 +1,6 @@
 package com.example.data.content
 
-data class SunnahBarakahTip(
+data class BalancedNutritionTip(
   val id: String,
   val titleEn: String,
   val titleUr: String,
@@ -25,43 +25,43 @@ data class BmiChartRow(
 
 object NutritionAndBmiCatalog {
 
-  val sunnahTips: List<SunnahBarakahTip> =
+  val healthyEatingTips: List<BalancedNutritionTip> =
     listOf(
-      SunnahBarakahTip(
-        id = "barakah_bismillah",
-        titleEn = "Begin With Bismillah & Calm Focus",
-        titleUr = "بسم اللہ اور اطمینان سے کھانے کی شروعات",
+      BalancedNutritionTip(
+        id = "nut_tip_seated",
+        titleEn = "Unhurried, Seated Meals",
+        titleUr = "اطمینان سے بیٹھ کر کھانا",
         bodyEn =
-          "Eating calmly while seated and chewing slowly supports digestion and brings gratitude (Shukr) and Barakah to simple home meals.",
+          "Sitting comfortably and chewing slowly aids natural digestion and helps you notice when your body feels gently satisfied.",
         bodyUr =
-          "بیٹھ کر، بسم اللہ پڑھ کر اور آہستہ چبا کر کھانا ہاضمے کو بہتر بناتا ہے اور سادہ گھر کے کھانے میں برکت اور شکر پیدا کرتا ہے۔",
+          "آرام سے بیٹھ کر اور آہستہ چبا کر کھانا ہاضمے کو بہتر بناتا ہے اور جسم کو متوازن توانائی دیتا ہے۔",
       ),
-      SunnahBarakahTip(
-        id = "barakah_dates_milk",
-        titleEn = "Dates, Milk & Wholesome Grains",
-        titleUr = "کھجور، دودھ اور سادہ اناج کی غذائیت",
+      BalancedNutritionTip(
+        id = "nut_tip_wholesome",
+        titleEn = "Wholesome Everyday Foods",
+        titleUr = "سادہ اور متوازن روزمرہ غذا",
         bodyEn =
-          "Simple natural foods like 2–3 dates, warm milk, oats (Daliya), and seasonal fruit offer gentle energy without heavy processed sugar.",
+          "Simple home staples like whole-wheat roti, lentils, warm milk, dates, oats (Daliya), and seasonal fruit give steady energy without heavy refined sugar.",
         bodyUr =
-          "کھجور، نیم گرم دودھ، جو کا دلیہ اور موسمی پھل جسم کو متوازن توانائی دیتے ہیں اور سستی سے بچاتے ہیں۔",
+          "گندم کی روٹی، دالیں، دودھ، کھجور، جو کا دلیہ اور موسمی پھل جسم کو سستی کے بغیر متوازن توانائی فراہم کرتے ہیں۔",
       ),
-      SunnahBarakahTip(
-        id = "barakah_hydration",
-        titleEn = "Three Sips of Clean Water",
-        titleUr = "پانی بیٹھ کر تین سانسوں میں پینا",
+      BalancedNutritionTip(
+        id = "nut_tip_hydration",
+        titleEn = "Steady Hydration Rhythm",
+        titleUr = "دن بھر وقفے وقفے سے پانی",
         bodyEn =
-          "Drinking clean water seated in calm sips keeps joints, digestion, and mental clarity refreshed throughout the day.",
+          "Taking small, steady sips of clean water throughout the morning and afternoon supports joints, digestion, and mental alertness.",
         bodyUr =
-          "بیٹھ کر تین سانسوں میں صاف پانی پینا جسم میں نمی، ذہنی تازگی اور جوڑوں کے آرام میں مددگار ہے۔",
+          "صبح سے شام تک وقفے وقفے سے صاف پانی پینا جوڑوں کے آرام، ہاضمے اور ذہنی تازگی میں مددگار ہے۔",
       ),
-      SunnahBarakahTip(
-        id = "barakah_moderation",
-        titleEn = "Moderation: One-Third Food, Water & Air",
-        titleUr = "میانہ روی: ایک تہائی غذا، پانی اور سانس",
+      BalancedNutritionTip(
+        id = "nut_tip_balance",
+        titleEn = "Comfortable Portion Balance",
+        titleUr = "میانہ روی اور متوازن مقدار",
         bodyEn =
-          "Leaving a little comfortable space in the stomach helps prevent heaviness and keeps energy steady for daily routine and worship.",
+          "Balancing half your plate with vegetables or salad, alongside protein and whole grains, prevents post-meal heaviness.",
         bodyUr =
-          "بھوک سے تھوڑا کم کھانا اور میانہ روی رکھنا پیٹ کو ہلکا رکھتا ہے اور دن بھر چستی برقرار رکھتا ہے۔",
+          "پلیٹ میں سبزیوں، پروٹین اور اناج کا مناسب توازن کھانے کے بعد بھاری پن سے بچاتا ہے۔",
       ),
     )
 
@@ -117,7 +117,7 @@ object NutritionAndBmiCatalog {
   val bmiGuideEn =
     "Body Mass Index (BMI) is a simple general-wellness ratio calculated from your height and weight: BMI = Weight (kg) ÷ [Height (m)]². It helps you observe broad weight balance trends over time (not a medical diagnosis; muscle mass and personal conditions vary)."
   val bmiGuideUr =
-    "باڈی ماس انڈیکس (BMI) قد اور وزن کے تناسب کو دیکھنے کا ایک سادہ پیمانہ ہے: BMI = وزن (کلوگرام) ÷ [قد (میٹر)]²۔ یہ صرف ایک عمومی رہنمائی ہے (طبی تشخیص نہیں؛ ہر شخص کی جسمانی ساخت مختلف ہوتی ہے)۔"
+    "باڈی ماس انڈیکس (\u2066BMI\u2069) قد اور وزن کے تناسب کو دیکھنے کا ایک سادہ پیمانہ ہے: \u2066BMI = Weight (kg) ÷ Height (m)²\u2069۔ یہ صرف ایک عمومی رہنمائی ہے (طبی تشخیص نہیں؛ ہر شخص کی جسمانی ساخت مختلف ہوتی ہے)۔"
 
   val internationalBmiChart: List<BmiChartRow> =
     listOf(

@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
@@ -29,11 +31,13 @@ import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -413,14 +417,20 @@ fun MotivationCourseScreen(
   }
 }
 
+/**
+ * Independent Nutrition section covering balanced meals, hydration tracking, BMI, and nutrients.
+ * Strictly separated from Quranic verses, Hadith, or Islamic stories.
+ */
 @Composable
 fun NourishmentScreen(
   state: SukoonUiState,
   strings: AppStrings,
+  onAddWater: (Int) -> Unit,
+  onToggleMeal: (String) -> Unit,
 ) {
   val tokens = LocalSukoonTokens.current
   val isUrdu = state.prefs.isUrdu
-  var selectedSubTab by remember { mutableIntStateOf(0) } // 0=Barakah, 1=BMI, 2=Nutrients
+  var selectedSubTab by remember { mutableIntStateOf(0) } // 0=Meals & Water, 1=BMI, 2=Nutrients
   var heightText by remember { mutableStateOf("") }
   var weightText by remember { mutableStateOf("") }
   var computedBmi by remember { mutableStateOf<Float?>(null) }
@@ -457,7 +467,108 @@ fun NourishmentScreen(
 
     when (selectedSubTab) {
       0 -> {
-        NutritionAndBmiCatalog.sunnahTips.forEach { tip ->
+        // Real Daily Hydration & Meal Tracking inside Nutrition
+        SukoonCard {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            Text(
+              text = strings.nutritionHydrationTitle,
+              style = MaterialTheme.typography.titleMedium,
+              color = tokens.ink,
+              modifier = Modifier.weight(1f),
+            )
+            Icon(
+              imageVector = Icons.Filled.WaterDrop,
+              contentDescription = strings.waterIntakeTitle,
+              tint = tokens.accentText,
+              modifier = Modifier.size(20.dp),
+            )
+          }
+
+          SukoonWell(modifier = Modifier.fillMaxWidth()) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Text(
+                text = strings.waterIntakeTitle,
+                style = MaterialTheme.typography.labelLarge,
+                color = tokens.ink,
+              )
+              Text(
+                text = "${state.todayWellness.waterGlasses} / ${state.todayWellness.targetWaterGlasses}",
+                style = MaterialTheme.typography.titleMedium,
+                color = tokens.accentText,
+              )
+            }
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              SukoonRaisedButton(
+                onClick = { onAddWater(-1) },
+                testTagName = "nutrition_water_minus",
+              ) {
+                Icon(
+                  imageVector = Icons.Filled.Remove,
+                  contentDescription = strings.waterIntakeTitle,
+                  tint = tokens.inkMuted,
+                  modifier = Modifier.size(18.dp),
+                )
+              }
+              SukoonPrimaryButton(
+                onClick = { onAddWater(1) },
+                testTagName = "nutrition_water_plus",
+                modifier = Modifier.weight(1f),
+              ) {
+                Icon(
+                  imageVector = Icons.Filled.Add,
+                  contentDescription = null,
+                  tint = tokens.onPrimary,
+                  modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                  text = strings.addGlass,
+                  style = MaterialTheme.typography.labelLarge,
+                  color = tokens.onPrimary,
+                )
+              }
+            }
+          }
+
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            val meals =
+              listOf(
+                Triple("NASHTA", strings.nashta, state.todayWellness.nashtaDone),
+                Triple("LUNCH", strings.lunch, state.todayWellness.lunchDone),
+                Triple("DINNER", strings.dinner, state.todayWellness.dinnerDone),
+              )
+            meals.forEach { (key, label, done) ->
+              SukoonRaisedButton(
+                onClick = { onToggleMeal(key) },
+                selected = done,
+                testTagName = "nutrition_meal_${key.lowercase()}",
+                modifier = Modifier.weight(1f),
+              ) {
+                Text(
+                  text = if (done) "$label ✓" else label,
+                  style = MaterialTheme.typography.labelSmall,
+                  color = if (done) tokens.ink else tokens.inkMuted,
+                )
+              }
+            }
+          }
+        }
+
+        NutritionAndBmiCatalog.healthyEatingTips.forEach { tip ->
           SukoonCard {
             Row(
               verticalAlignment = Alignment.CenterVertically,
@@ -512,26 +623,50 @@ fun NourishmentScreen(
             )
           }
 
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-          ) {
-            OutlinedTextField(
-              value = heightText,
-              onValueChange = { heightText = it },
-              label = { Text(strings.heightCmLabel) },
-              keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-              singleLine = true,
-              modifier = Modifier.weight(1f).testTag("bmi_height_input"),
-            )
-            OutlinedTextField(
-              value = weightText,
-              onValueChange = { weightText = it },
-              label = { Text(strings.weightKgLabel) },
-              keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-              singleLine = true,
-              modifier = Modifier.weight(1f).testTag("bmi_weight_input"),
-            )
+          BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val narrow = maxWidth < 340.dp
+            if (narrow) {
+              Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                  value = heightText,
+                  onValueChange = { heightText = it },
+                  label = { Text(strings.heightCmLabel) },
+                  keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                  singleLine = true,
+                  modifier = Modifier.fillMaxWidth().testTag("bmi_height_input"),
+                )
+                OutlinedTextField(
+                  value = weightText,
+                  onValueChange = { weightText = it },
+                  label = { Text(strings.weightKgLabel) },
+                  keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                  singleLine = true,
+                  modifier = Modifier.fillMaxWidth().testTag("bmi_weight_input"),
+                )
+              }
+            } else {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                OutlinedTextField(
+                  value = heightText,
+                  onValueChange = { heightText = it },
+                  label = { Text(strings.heightCmLabel) },
+                  keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                  singleLine = true,
+                  modifier = Modifier.weight(1f).testTag("bmi_height_input"),
+                )
+                OutlinedTextField(
+                  value = weightText,
+                  onValueChange = { weightText = it },
+                  label = { Text(strings.weightKgLabel) },
+                  keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                  singleLine = true,
+                  modifier = Modifier.weight(1f).testTag("bmi_weight_input"),
+                )
+              }
+            }
           }
 
           SukoonPrimaryButton(
