@@ -2,8 +2,6 @@ package com.example.ui.screens
 
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,25 +18,31 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Cyclone
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.NightsStay
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Icon
@@ -46,41 +50,44 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.content.AppStrings
-import com.example.data.content.QuotePeriod
-import com.example.data.local.AccentOption
-import com.example.ui.theme.AccentJewelPicker
+import com.example.data.content.IslamicContentType
+import com.example.data.content.NutritionAndBmiCatalog
 import com.example.ui.theme.LocalSukoonTokens
+import com.example.ui.theme.NotoSansArabicFamily
 import com.example.ui.theme.SukoonCard
+import com.example.ui.theme.SukoonDestination
 import com.example.ui.theme.SukoonPrimaryButton
 import com.example.ui.theme.SukoonRaisedButton
 import com.example.ui.theme.SukoonWell
-import com.example.ui.viewmodel.BreathingPhase
 import com.example.ui.viewmodel.SukoonUiState
 
 @Composable
 fun DashboardScreen(
   state: SukoonUiState,
   strings: AppStrings,
-  onSelectAccent: (AccentOption) -> Unit,
-  onSelectPeriod: (QuotePeriod) -> Unit,
+  onNavigate: (SukoonDestination) -> Unit,
   onNextQuote: () -> Unit,
+  onNextIslamicDay: () -> Unit,
   onToggleFavorite: () -> Unit,
   onToggleSpeakQuote: () -> Unit,
+  onSpeakText: (String) -> Unit,
   onInstantBoost: () -> Unit,
   onDismissBoost: () -> Unit,
-  onToggleBreathing: () -> Unit,
-  onAddWater: () -> Unit,
+  onAddWater: (Int) -> Unit,
   onToggleMeal: (String) -> Unit,
   onAdjustSleep: (Int) -> Unit,
   onLogMood: (String) -> Unit,
@@ -90,21 +97,13 @@ fun DashboardScreen(
   val isUrdu = state.prefs.isUrdu
   val simplified = state.prefs.simplifiedLayout
   val quote = state.activeQuote
+  val islamic = state.activeIslamicEntry
   val isSaved = quote.id in state.favoriteQuoteIds
 
   Column(
     modifier = Modifier.fillMaxWidth(),
     verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
-    // 1. Tactile Accent Color Selector
-    if (!simplified) {
-      AccentJewelPicker(
-        strings = strings,
-        selected = state.prefs.accent,
-        onSelect = onSelectAccent,
-      )
-    }
-
     // Instant Boost Grounding Card (when active)
     AnimatedVisibility(visible = state.activeBoostPrompt != null) {
       state.activeBoostPrompt?.let { prompt ->
@@ -163,62 +162,164 @@ fun DashboardScreen(
       }
     }
 
-    // 2. Daily Companion Motivation & Instant Boost
+    // 1. TOP PRIORITY: Daily Motivation Quotes + 31-Day Islamic Inspiration (Auto Day/Night)
     SukoonCard {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          modifier = Modifier.weight(1f),
+        ) {
+          Icon(
+            imageVector = if (state.isDaytime) Icons.Filled.WbSunny else Icons.Filled.NightsStay,
+            contentDescription = null,
+            tint = tokens.accentText,
+            modifier = Modifier.size(20.dp),
+          )
+          Text(
+            text = strings.dailyIslamicTitle,
+            style = MaterialTheme.typography.titleMedium,
+            color = tokens.ink,
+          )
+        }
+        Text(
+          text = if (state.isDaytime) strings.autoDayGreeting else strings.autoNightGreeting,
+          style = MaterialTheme.typography.labelSmall,
+          color = tokens.accentText,
+        )
+      }
+
+      val islamicTypeLabel =
+        when (islamic.type) {
+          IslamicContentType.QURAN -> strings.typeQuran
+          IslamicContentType.HADITH -> strings.typeHadith
+          IslamicContentType.STORY -> strings.typeStory
+        }
+
+      // Daily Islamic Card Well
+      SukoonWell(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            text = "${strings.dayCyclePrefix} ${islamic.dayNumber}/31 • $islamicTypeLabel",
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.accentText,
+          )
+          Text(
+            text = if (isUrdu) islamic.sourceUr else islamic.sourceEn,
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.inkMuted,
+          )
+        }
+
+        // Arabic Verse / Hadith Text strictly in Arabic font & RTL direction
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+          Text(
+            text = islamic.arabicText,
+            style =
+              MaterialTheme.typography.titleMedium.copy(
+                fontFamily = NotoSansArabicFamily,
+                fontSize = 18.sp,
+                lineHeight = 32.sp,
+              ),
+            color = tokens.ink,
+            textAlign = TextAlign.Start,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+          )
+        }
+
+        Text(
+          text = if (isUrdu) islamic.titleUr else islamic.titleEn,
+          style = MaterialTheme.typography.labelLarge,
+          color = tokens.accentText,
+        )
+        Text(
+          text = if (isUrdu) islamic.bodyUr else islamic.bodyEn,
+          style = MaterialTheme.typography.bodyMedium,
+          color = tokens.ink,
+        )
+        Text(
+          text = if (isUrdu) islamic.reflectionUr else islamic.reflectionEn,
+          style = MaterialTheme.typography.labelSmall,
+          color = tokens.inkMuted,
+        )
+      }
+
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         SukoonRaisedButton(
-          onClick = { onSelectPeriod(QuotePeriod.MORNING) },
-          selected = state.selectedPeriod == QuotePeriod.MORNING,
-          testTagName = "quote_period_morning",
+          onClick = {
+            val spoken =
+              if (isUrdu) "${islamic.titleUr}۔ ${islamic.bodyUr}۔ ${islamic.reflectionUr}"
+              else "${islamic.titleEn}. ${islamic.bodyEn}. ${islamic.reflectionEn}"
+            onSpeakText(spoken)
+          },
+          testTagName = "home_islamic_listen_button",
           modifier = Modifier.weight(1f),
         ) {
           Icon(
-            imageVector = Icons.Filled.WbSunny,
-            contentDescription = null,
+            imageVector = if (state.isSpeaking) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
+            contentDescription = strings.listen,
             tint = tokens.accentText,
             modifier = Modifier.size(18.dp),
           )
-          Spacer(modifier = Modifier.width(6.dp))
+          Spacer(modifier = Modifier.width(4.dp))
           Text(
-            text = strings.morning,
-            style = MaterialTheme.typography.labelLarge,
+            text = if (state.isSpeaking) strings.stopAudio else strings.listen,
+            style = MaterialTheme.typography.labelSmall,
             color = tokens.ink,
           )
         }
         SukoonRaisedButton(
-          onClick = { onSelectPeriod(QuotePeriod.EVENING) },
-          selected = state.selectedPeriod == QuotePeriod.EVENING,
-          testTagName = "quote_period_evening",
+          onClick = onNextIslamicDay,
+          testTagName = "home_next_islamic_day_button",
+        ) {
+          Icon(
+            imageVector = Icons.Filled.Refresh,
+            contentDescription = strings.nextQuote,
+            tint = tokens.accentText,
+            modifier = Modifier.size(18.dp),
+          )
+        }
+        SukoonRaisedButton(
+          onClick = { onNavigate(SukoonDestination.ISLAMIC_SERIES) },
+          testTagName = "home_browse_islamic_series_button",
           modifier = Modifier.weight(1f),
         ) {
           Icon(
-            imageVector = Icons.Filled.NightsStay,
+            imageVector = Icons.AutoMirrored.Filled.MenuBook,
             contentDescription = null,
             tint = tokens.accentText,
             modifier = Modifier.size(18.dp),
           )
-          Spacer(modifier = Modifier.width(6.dp))
+          Spacer(modifier = Modifier.width(4.dp))
           Text(
-            text = strings.evening,
-            style = MaterialTheme.typography.labelLarge,
+            text = strings.browseIslamicSeries,
+            style = MaterialTheme.typography.labelSmall,
             color = tokens.ink,
           )
         }
       }
 
-      SukoonWell(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
+      // Daily Motivation Quote Well
+      SukoonWell(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
         Text(
           text = if (isUrdu) quote.categoryUr else quote.categoryEn,
           style = MaterialTheme.typography.labelSmall,
           color = tokens.accentText,
         )
-        Spacer(modifier = Modifier.height(4.dp))
         Text(
           text = "\"${if (isUrdu) quote.textUr else quote.textEn}\"",
-          style = MaterialTheme.typography.headlineMedium,
+          style = MaterialTheme.typography.titleMedium,
           color = tokens.ink,
         )
       }
@@ -243,8 +344,6 @@ fun DashboardScreen(
             text = strings.instantBoost,
             style = MaterialTheme.typography.labelLarge,
             color = tokens.onPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
           )
         }
 
@@ -254,7 +353,7 @@ fun DashboardScreen(
           testTagName = "dashboard_listen_button",
         ) {
           Icon(
-            imageVector = if (state.isSpeaking) Icons.Filled.Stop else Icons.Filled.VolumeUp,
+            imageVector = if (state.isSpeaking) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
             contentDescription = if (state.isSpeaking) strings.stopAudio else strings.listen,
             tint = tokens.accentText,
             modifier = Modifier.size(18.dp),
@@ -316,7 +415,7 @@ fun DashboardScreen(
               val intent =
                 Intent(Intent.ACTION_SEND).apply {
                   type = "text/plain"
-                  putExtra(Intent.EXTRA_TEXT, "$shareBody — Sukoon (سکون)")
+                  putExtra(Intent.EXTRA_TEXT, "$shareBody — ${strings.appTitle}")
                 }
               context.startActivity(Intent.createChooser(intent, strings.share))
             },
@@ -340,29 +439,53 @@ fun DashboardScreen(
       }
     }
 
-    // 3. Guided Calm Breathing 4-4-6 (Visual-first for Deaf/HoH + Audio/Haptic for others)
-    val breathing = state.breathing
-    val phaseText =
-      when (breathing.phase) {
-        BreathingPhase.READY -> strings.phaseReady
-        BreathingPhase.INHALE -> strings.phaseInhale
-        BreathingPhase.HOLD -> strings.phaseHold
-        BreathingPhase.EXHALE -> strings.phaseExhale
+    // 2A. PRIORITY CORE FEATURE 1: NUTRITION
+    val dailyTip =
+      NutritionAndBmiCatalog.sunnahTips[state.islamicDayOffset.mod(NutritionAndBmiCatalog.sunnahTips.size)]
+    SukoonCard {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = strings.nutritionPriorityTitle,
+          style = MaterialTheme.typography.titleMedium,
+          color = tokens.ink,
+        )
+        Icon(
+          imageVector = Icons.Filled.Restaurant,
+          contentDescription = strings.nutritionPriorityTitle,
+          tint = tokens.accentText,
+          modifier = Modifier.size(20.dp),
+        )
       }
-    val targetProgress =
-      when (breathing.phase) {
-        BreathingPhase.READY -> 0.25f
-        BreathingPhase.INHALE -> 1.0f
-        BreathingPhase.HOLD -> 0.85f
-        BreathingPhase.EXHALE -> 0.3f
+      SukoonWell(modifier = Modifier.fillMaxWidth()) {
+        Text(
+          text = if (isUrdu) dailyTip.titleUr else dailyTip.titleEn,
+          style = MaterialTheme.typography.labelLarge,
+          color = tokens.accentText,
+        )
+        Text(
+          text = if (isUrdu) dailyTip.bodyUr else dailyTip.bodyEn,
+          style = MaterialTheme.typography.bodyMedium,
+          color = tokens.ink,
+        )
       }
-    val animatedProgress by
-      animateFloatAsState(
-        targetValue = targetProgress,
-        animationSpec = tween(durationMillis = 900),
-        label = "breathProgress",
-      )
+      SukoonRaisedButton(
+        onClick = { onNavigate(SukoonDestination.NOURISHMENT) },
+        testTagName = "home_open_nutrition_button",
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Text(
+          text = strings.openNutritionGuide,
+          style = MaterialTheme.typography.labelLarge,
+          color = tokens.ink,
+        )
+      }
+    }
 
+    // 2B. PRIORITY CORE FEATURE 2: EXERCISE
     SukoonCard {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -371,110 +494,135 @@ fun DashboardScreen(
       ) {
         Column(modifier = Modifier.weight(1f)) {
           Text(
-            text = strings.guidedBreathing,
+            text = strings.exercisePriorityTitle,
             style = MaterialTheme.typography.titleMedium,
             color = tokens.ink,
           )
           Text(
-            text = strings.breathingSub,
+            text = "${strings.tailoredForPrefix} ${strings.categoryTitle(state.prefs.accessibilityCategory)}",
             style = MaterialTheme.typography.labelSmall,
-            color = tokens.inkMuted,
-          )
-        }
-        Icon(
-          imageVector = Icons.Filled.Air,
-          contentDescription = null,
-          tint = tokens.accentText,
-          modifier = Modifier.size(22.dp),
-        )
-      }
-
-      SukoonWell(modifier = Modifier.fillMaxWidth()) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Text(
-            text = if (breathing.isRunning) "$phaseText (${breathing.phaseSecondsLeft}s)" else phaseText,
-            style = MaterialTheme.typography.titleMedium,
             color = tokens.accentText,
           )
-          val mins = breathing.totalSecondsRemaining / 60
-          val secs = breathing.totalSecondsRemaining % 60
+        }
+        SukoonWell(cornerRadius = 12.dp, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
           Text(
-            text = "%d:%02d".format(mins, secs),
+            text = "${state.todayWellness.stretchMinutes}m",
             style = MaterialTheme.typography.labelLarge,
             color = tokens.ink,
           )
         }
-        Box(
-          modifier =
-            Modifier
-              .fillMaxWidth()
-              .height(14.dp)
-              .clip(CircleShape)
-              .background(tokens.raisedTop)
-              .border(1.dp, tokens.wellBorder, CircleShape)
-              .padding(2.dp),
-        ) {
-          Box(
-            modifier =
-              Modifier
-                .fillMaxWidth(animatedProgress)
-                .fillMaxHeight()
-                .clip(CircleShape)
-                .background(Brush.horizontalGradient(listOf(tokens.accent.base, tokens.accent.highlight))),
-          )
-        }
       }
-
       SukoonPrimaryButton(
-        onClick = onToggleBreathing,
-        testTagName = "home_breathing_toggle_button",
+        onClick = { onNavigate(SukoonDestination.EXERCISE) },
+        testTagName = "home_open_exercise_button",
         modifier = Modifier.fillMaxWidth(),
       ) {
         Icon(
-          imageVector = if (breathing.isRunning) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+          imageVector = Icons.Filled.AccessibilityNew,
           contentDescription = null,
           tint = tokens.onPrimary,
-          modifier = Modifier.size(20.dp),
+          modifier = Modifier.size(18.dp),
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(
-          text = if (breathing.isRunning) strings.stopCalm else strings.startCalm,
+          text = strings.openExercisePage,
           style = MaterialTheme.typography.labelLarge,
           color = tokens.onPrimary,
         )
       }
     }
 
-    // 4. Water, Home Meals & Rest
+    // 2C. PRIORITY CORE FEATURE 3: DAILY MEAL & REST
     val sleepHours = state.todayWellness.sleepMinutes / 60
     val sleepMins = state.todayWellness.sleepMinutes % 60
-    Row(
-      modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-      horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-      SukoonCard(modifier = Modifier.weight(1f).fillMaxHeight()) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Text(
-            text = strings.water,
-            style = MaterialTheme.typography.titleMedium,
-            color = tokens.ink,
+    SukoonCard {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = strings.dailyMealPriorityTitle,
+          style = MaterialTheme.typography.titleMedium,
+          color = tokens.ink,
+        )
+        Text(
+          text = "${strings.restLabel}: ${sleepHours}h ${sleepMins}m",
+          style = MaterialTheme.typography.labelSmall,
+          color = tokens.accentText,
+        )
+      }
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        val meals =
+          listOf(
+            Triple("NASHTA", strings.nashta, state.todayWellness.nashtaDone),
+            Triple("LUNCH", strings.lunch, state.todayWellness.lunchDone),
+            Triple("DINNER", strings.dinner, state.todayWellness.dinnerDone),
           )
-          Icon(
-            imageVector = Icons.Filled.WaterDrop,
-            contentDescription = null,
-            tint = tokens.accentText,
-            modifier = Modifier.size(20.dp),
-          )
+        meals.forEach { (key, label, done) ->
+          SukoonRaisedButton(
+            onClick = { onToggleMeal(key) },
+            selected = done,
+            testTagName = "home_meal_${key.lowercase()}",
+            modifier = Modifier.weight(1f),
+          ) {
+            Text(
+              text = if (done) "$label ✓" else label,
+              style = MaterialTheme.typography.labelSmall,
+              color = if (done) tokens.ink else tokens.inkMuted,
+            )
+          }
         }
-        SukoonWell(modifier = Modifier.fillMaxWidth()) {
+      }
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        SukoonRaisedButton(
+          onClick = { onAdjustSleep(-30) },
+          testTagName = "home_sleep_minus",
+          modifier = Modifier.weight(1f),
+        ) {
+          Text("${strings.restLabel} -30m", style = MaterialTheme.typography.labelSmall, color = tokens.ink)
+        }
+        SukoonRaisedButton(
+          onClick = { onAdjustSleep(30) },
+          testTagName = "home_sleep_plus",
+          modifier = Modifier.weight(1f),
+        ) {
+          Text("${strings.restLabel} +30m", style = MaterialTheme.typography.labelSmall, color = tokens.ink)
+        }
+      }
+    }
+
+    // 2D. PRIORITY CORE FEATURE 4: WATER INTAKE
+    SukoonCard {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = strings.waterIntakeTitle,
+          style = MaterialTheme.typography.titleMedium,
+          color = tokens.ink,
+        )
+        Icon(
+          imageVector = Icons.Filled.WaterDrop,
+          contentDescription = strings.waterIntakeTitle,
+          tint = tokens.accentText,
+          modifier = Modifier.size(20.dp),
+        )
+      }
+      Row(
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        SukoonWell(modifier = Modifier.weight(1f).fillMaxHeight()) {
           Row(verticalAlignment = Alignment.Bottom) {
             Text(
               text = "${state.todayWellness.waterGlasses}",
@@ -482,131 +630,45 @@ fun DashboardScreen(
               color = tokens.ink,
             )
             Text(
-              text = "/${state.todayWellness.targetWaterGlasses}",
+              text = " / ${state.todayWellness.targetWaterGlasses}",
               style = MaterialTheme.typography.bodyMedium,
               color = tokens.inkMuted,
               modifier = Modifier.padding(bottom = 4.dp),
             )
           }
         }
-        Spacer(modifier = Modifier.weight(1f))
         SukoonRaisedButton(
-          onClick = onAddWater,
+          onClick = { onAddWater(-1) },
+          testTagName = "dashboard_remove_water_button",
+        ) {
+          Icon(
+            imageVector = Icons.Filled.Remove,
+            contentDescription = strings.waterIntakeTitle,
+            tint = tokens.inkMuted,
+            modifier = Modifier.size(18.dp),
+          )
+        }
+        SukoonPrimaryButton(
+          onClick = { onAddWater(1) },
           testTagName = "dashboard_add_water_button",
-          modifier = Modifier.fillMaxWidth(),
         ) {
           Icon(
             imageVector = Icons.Filled.Add,
             contentDescription = null,
-            tint = tokens.accentText,
+            tint = tokens.onPrimary,
             modifier = Modifier.size(18.dp),
           )
           Spacer(modifier = Modifier.width(4.dp))
           Text(
             text = strings.addGlass,
             style = MaterialTheme.typography.labelLarge,
-            color = tokens.ink,
+            color = tokens.onPrimary,
           )
-        }
-      }
-
-      SukoonCard(modifier = Modifier.weight(1f).fillMaxHeight()) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Text(
-            text = strings.restLabel,
-            style = MaterialTheme.typography.titleMedium,
-            color = tokens.ink,
-          )
-          Icon(
-            imageVector = Icons.Filled.Bedtime,
-            contentDescription = null,
-            tint = tokens.accentText,
-            modifier = Modifier.size(20.dp),
-          )
-        }
-        SukoonWell(modifier = Modifier.fillMaxWidth()) {
-          Text(
-            text = "${sleepHours}h ${sleepMins}m",
-            style = MaterialTheme.typography.headlineMedium,
-            color = tokens.ink,
-          )
-        }
-        Spacer(modifier = Modifier.weight(1f))
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-          SukoonRaisedButton(
-            onClick = { onAdjustSleep(-30) },
-            testTagName = "home_sleep_minus",
-            modifier = Modifier.weight(1f),
-          ) {
-            Text("-30m", style = MaterialTheme.typography.labelSmall, color = tokens.ink)
-          }
-          SukoonRaisedButton(
-            onClick = { onAdjustSleep(30) },
-            testTagName = "home_sleep_plus",
-            modifier = Modifier.weight(1f),
-          ) {
-            Text("+30m", style = MaterialTheme.typography.labelSmall, color = tokens.ink)
-          }
         }
       }
     }
 
-    if (!simplified) {
-      SukoonCard {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          Icon(
-            imageVector = Icons.Filled.Restaurant,
-            contentDescription = null,
-            tint = tokens.accentText,
-            modifier = Modifier.size(20.dp),
-          )
-          Text(
-            text = strings.homeMealsRest,
-            style = MaterialTheme.typography.titleMedium,
-            color = tokens.ink,
-          )
-        }
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          val meals =
-            listOf(
-              Triple("NASHTA", strings.nashta, state.todayWellness.nashtaDone),
-              Triple("LUNCH", strings.lunch, state.todayWellness.lunchDone),
-              Triple("DINNER", strings.dinner, state.todayWellness.dinnerDone),
-            )
-          meals.forEach { (key, label, done) ->
-            SukoonRaisedButton(
-              onClick = { onToggleMeal(key) },
-              selected = done,
-              testTagName = "home_meal_${key.lowercase()}",
-              modifier = Modifier.weight(1f),
-            ) {
-              Text(
-                text = if (done) "$label ✓" else label,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (done) tokens.ink else tokens.inkMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-              )
-            }
-          }
-        }
-      }
-    }
-
-    // 5. One-Tap Mood Check-In
+    // 3. COMPACT WEEKLY MOOD TRACKER + GRAPH SHORTCUT
     val activeMood = state.todayWellness.moodKey
     val moodDisplayName = moodLabel(activeMood, strings)
     SukoonCard {
@@ -615,17 +677,71 @@ fun DashboardScreen(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Text(
-          text = strings.moodHeading,
-          style = MaterialTheme.typography.titleMedium,
-          color = tokens.ink,
-          modifier = Modifier.weight(1f),
-        )
-        Text(
-          text = "${strings.moodLoggedPrefix} $moodDisplayName",
-          style = MaterialTheme.typography.labelSmall,
-          color = tokens.accentText,
-        )
+        Column(modifier = Modifier.weight(1f)) {
+          Text(
+            text = strings.moodHeading,
+            style = MaterialTheme.typography.titleMedium,
+            color = tokens.ink,
+          )
+          Text(
+            text = "${strings.moodLoggedPrefix} $moodDisplayName",
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.accentText,
+          )
+        }
+        SukoonRaisedButton(
+          onClick = { onNavigate(SukoonDestination.MOOD_HISTORY) },
+          testTagName = "home_mood_graph_button",
+        ) {
+          Icon(
+            imageVector = Icons.Filled.Insights,
+            contentDescription = strings.viewMoodGraph,
+            tint = tokens.accentText,
+            modifier = Modifier.size(16.dp),
+          )
+          Spacer(modifier = Modifier.width(4.dp))
+          Text(
+            text = strings.viewMoodGraph,
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.ink,
+          )
+        }
+      }
+
+      // Compact 7-day bar preview
+      val last7 = state.recentWellness.take(7).reversed()
+      if (last7.isNotEmpty()) {
+        SukoonWell(modifier = Modifier.fillMaxWidth()) {
+          Row(
+            modifier = Modifier.fillMaxWidth().height(36.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.Bottom,
+          ) {
+            last7.forEach { day ->
+              val fraction =
+                when (day.moodKey) {
+                  "CALM" -> 1.0f
+                  "DETERMINED" -> 0.78f
+                  "TIRED" -> 0.52f
+                  else -> 0.32f
+                }
+              Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Bottom,
+              ) {
+                Box(
+                  modifier =
+                    Modifier
+                      .fillMaxWidth()
+                      .fillMaxHeight(fraction)
+                      .clip(RoundedCornerShape(6.dp))
+                      .background(Brush.verticalGradient(listOf(tokens.accent.highlight, tokens.accent.base))),
+                )
+              }
+            }
+          }
+        }
       }
 
       val moodItems =
@@ -635,7 +751,6 @@ fun DashboardScreen(
           Triple("DETERMINED", strings.moodDetermined, Icons.Filled.EmojiEvents),
           Triple("OVERWHELMED", strings.moodOverwhelmed, Icons.Filled.Cyclone),
         )
-
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         moodItems.chunked(2).forEach { rowItems ->
           Row(
@@ -661,12 +776,80 @@ fun DashboardScreen(
                   text = label,
                   style = MaterialTheme.typography.labelLarge,
                   color = if (selected) tokens.ink else tokens.inkMuted,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
                 )
               }
             }
           }
+        }
+      }
+    }
+
+    // 4. QUICK SHORTCUTS BELOW
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        SukoonRaisedButton(
+          onClick = { onNavigate(SukoonDestination.MEDITATION) },
+          testTagName = "home_shortcut_meditation",
+          modifier = Modifier.weight(1f),
+        ) {
+          Icon(
+            imageVector = Icons.Filled.SelfImprovement,
+            contentDescription = null,
+            tint = tokens.accentText,
+            modifier = Modifier.size(18.dp),
+          )
+          Spacer(modifier = Modifier.width(6.dp))
+          Text(strings.pageMeditation, style = MaterialTheme.typography.labelSmall, color = tokens.ink)
+        }
+        SukoonRaisedButton(
+          onClick = { onNavigate(SukoonDestination.MOTIVATION_COURSE) },
+          testTagName = "home_shortcut_course",
+          modifier = Modifier.weight(1f),
+        ) {
+          Icon(
+            imageVector = Icons.Filled.School,
+            contentDescription = null,
+            tint = tokens.accentText,
+            modifier = Modifier.size(18.dp),
+          )
+          Spacer(modifier = Modifier.width(6.dp))
+          Text(strings.pageMotivationCourse, style = MaterialTheme.typography.labelSmall, color = tokens.ink)
+        }
+      }
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        SukoonRaisedButton(
+          onClick = { onNavigate(SukoonDestination.DIARY) },
+          testTagName = "home_shortcut_diary",
+          modifier = Modifier.weight(1f),
+        ) {
+          Icon(
+            imageVector = Icons.Filled.Book,
+            contentDescription = null,
+            tint = tokens.accentText,
+            modifier = Modifier.size(18.dp),
+          )
+          Spacer(modifier = Modifier.width(6.dp))
+          Text(strings.pageDiary, style = MaterialTheme.typography.labelSmall, color = tokens.ink)
+        }
+        SukoonRaisedButton(
+          onClick = { onNavigate(SukoonDestination.MEDS) },
+          testTagName = "home_shortcut_meds",
+          modifier = Modifier.weight(1f),
+        ) {
+          Icon(
+            imageVector = Icons.Filled.Medication,
+            contentDescription = null,
+            tint = tokens.accentText,
+            modifier = Modifier.size(18.dp),
+          )
+          Spacer(modifier = Modifier.width(6.dp))
+          Text(strings.pageMeds, style = MaterialTheme.typography.labelSmall, color = tokens.ink)
         }
       }
     }

@@ -1,21 +1,32 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
@@ -26,16 +37,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.content.AppStrings
 import com.example.data.local.JournalEntryEntity
+import com.example.data.local.SukoonDatabase
 import com.example.ui.theme.LocalSukoonTokens
 import com.example.ui.theme.SukoonCard
 import com.example.ui.theme.SukoonPrimaryButton
@@ -43,6 +59,7 @@ import com.example.ui.theme.SukoonRaisedButton
 import com.example.ui.theme.SukoonWell
 import com.example.ui.viewmodel.SukoonUiState
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -59,10 +76,14 @@ fun PersonalDiaryScreen(
   val tokens = LocalSukoonTokens.current
   val isUrdu = state.prefs.isUrdu
   val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy • hh:mm a", Locale.US) }
+  val dayKeyFormatter = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
 
   var showAddDialog by remember { mutableStateOf(false) }
   var editingEntry by remember { mutableStateOf<JournalEntryEntity?>(null) }
   var filterWinsOnly by remember { mutableStateOf(false) }
+  var diarySearchQuery by remember { mutableStateOf("") }
+  var monthOffset by remember { mutableIntStateOf(0) }
+  var selectedDateKey by remember { mutableStateOf<String?>(null) }
   var pinAttempt by remember { mutableStateOf("") }
   var pinError by remember { mutableStateOf(false) }
 
@@ -138,7 +159,7 @@ fun PersonalDiaryScreen(
           )
           Spacer(modifier = Modifier.width(6.dp))
           Text(
-            text = if (isUrdu) "ڈائری کھولیں" else "Unlock Diary",
+            text = strings.unlockTitle,
             style = MaterialTheme.typography.labelLarge,
             color = tokens.onPrimary,
           )
@@ -147,7 +168,26 @@ fun PersonalDiaryScreen(
       return
     }
 
-    // Header Actions Card
+    // Monthly Calendar Grid Card
+    val entryDatesSet =
+      remember(state.journalEntries) {
+        state.journalEntries.map { dayKeyFormatter.format(Date(it.createdAt)) }.toSet()
+      }
+    MonthlyDiaryCalendarCard(
+      strings = strings,
+      isUrdu = isUrdu,
+      monthOffset = monthOffset,
+      selectedDateKey = selectedDateKey,
+      entryDatesSet = entryDatesSet,
+      onPrevMonth = { monthOffset -= 1 },
+      onNextMonth = { monthOffset += 1 },
+      onSelectDate = { key ->
+        selectedDateKey = if (selectedDateKey == key) null else key
+      },
+      onClearDateFilter = { selectedDateKey = null },
+    )
+
+    // Header Actions & Search Card
     SukoonCard {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -182,6 +222,15 @@ fun PersonalDiaryScreen(
           }
         }
       }
+
+      OutlinedTextField(
+        value = diarySearchQuery,
+        onValueChange = { diarySearchQuery = it },
+        placeholder = { Text(strings.searchDiaryHint) },
+        leadingIcon = { Icon(imageVector = Icons.Filled.Search, contentDescription = null) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().testTag("diary_search_input"),
+      )
 
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -228,8 +277,16 @@ fun PersonalDiaryScreen(
     }
 
     val visibleEntries =
-      if (filterWinsOnly) state.journalEntries.filter { it.isPersonalWin }
-      else state.journalEntries
+      state.journalEntries.filter { entry ->
+        val matchesWin = !filterWinsOnly || entry.isPersonalWin
+        val matchesDate =
+          selectedDateKey == null || dayKeyFormatter.format(Date(entry.createdAt)) == selectedDateKey
+        val matchesQuery =
+          diarySearchQuery.isBlank() ||
+            entry.title.contains(diarySearchQuery, ignoreCase = true) ||
+            entry.body.contains(diarySearchQuery, ignoreCase = true)
+        matchesWin && matchesDate && matchesQuery
+      }
 
     if (visibleEntries.isEmpty()) {
       SukoonCard {
@@ -350,6 +407,173 @@ fun PersonalDiaryScreen(
         editingEntry = null
       },
     )
+  }
+}
+
+@Composable
+private fun MonthlyDiaryCalendarCard(
+  strings: AppStrings,
+  isUrdu: Boolean,
+  monthOffset: Int,
+  selectedDateKey: String?,
+  entryDatesSet: Set<String>,
+  onPrevMonth: () -> Unit,
+  onNextMonth: () -> Unit,
+  onSelectDate: (String) -> Unit,
+  onClearDateFilter: () -> Unit,
+) {
+  val tokens = LocalSukoonTokens.current
+  val cal = remember(monthOffset) {
+    Calendar.getInstance().apply {
+      set(Calendar.DAY_OF_MONTH, 1)
+      add(Calendar.MONTH, monthOffset)
+    }
+  }
+  val monthTitle =
+    remember(monthOffset, isUrdu) {
+      val locale = if (isUrdu) Locale.forLanguageTag("ur-PK") else Locale.US
+      SimpleDateFormat("MMMM yyyy", locale).format(cal.time)
+    }
+  val year = cal.get(Calendar.YEAR)
+  val month = cal.get(Calendar.MONTH)
+  val firstDayOfWeek = cal.get(Calendar.DAY_OF_WEEK) // Sunday=1..Saturday=7
+  val daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+  val todayKey = SukoonDatabase.todayDateKey()
+
+  val weekdayLabels =
+    if (isUrdu) listOf("اتو", "پیر", "منگ", "بدھ", "جمع", "جم", "ہفت")
+    else listOf("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa")
+
+  val cells: List<Int?> = buildList {
+    repeat(firstDayOfWeek - 1) { add(null) }
+    for (d in 1..daysInMonth) add(d)
+    while (size % 7 != 0) add(null)
+  }
+
+  SukoonCard {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        text = strings.calendarHeading,
+        style = MaterialTheme.typography.titleMedium,
+        color = tokens.ink,
+      )
+      if (selectedDateKey != null) {
+        SukoonRaisedButton(
+          onClick = onClearDateFilter,
+          testTagName = "diary_clear_date_filter",
+        ) {
+          Text(
+            text = strings.allEntries,
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.accentText,
+          )
+        }
+      }
+    }
+
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      IconButton(
+        onClick = onPrevMonth,
+        modifier = Modifier.defaultMinSize(48.dp, 48.dp).testTag("diary_prev_month"),
+      ) {
+        Icon(
+          imageVector = Icons.Filled.ChevronLeft,
+          contentDescription = strings.backLabel,
+          tint = tokens.accentText,
+        )
+      }
+      Text(
+        text = monthTitle,
+        style = MaterialTheme.typography.labelLarge,
+        color = tokens.ink,
+      )
+      IconButton(
+        onClick = onNextMonth,
+        modifier = Modifier.defaultMinSize(48.dp, 48.dp).testTag("diary_next_month"),
+      ) {
+        Icon(
+          imageVector = Icons.Filled.ChevronRight,
+          contentDescription = strings.nextQuote,
+          tint = tokens.accentText,
+        )
+      }
+    }
+
+    Row(modifier = Modifier.fillMaxWidth()) {
+      weekdayLabels.forEach { day ->
+        Text(
+          text = day,
+          style = MaterialTheme.typography.labelSmall,
+          color = tokens.inkMuted,
+          textAlign = TextAlign.Center,
+          modifier = Modifier.weight(1f),
+        )
+      }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      cells.chunked(7).forEach { week ->
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          week.forEach { dayNum ->
+            if (dayNum == null) {
+              Spacer(modifier = Modifier.weight(1f).height(40.dp))
+            } else {
+              val dateKey = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, dayNum)
+              val hasEntry = dateKey in entryDatesSet
+              val isSelected = selectedDateKey == dateKey
+              val isToday = dateKey == todayKey
+              Column(
+                modifier =
+                  Modifier
+                    .weight(1f)
+                    .height(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                      if (isSelected) tokens.accent.base.copy(alpha = 0.25f)
+                      else if (isToday) tokens.wellTop
+                      else tokens.raisedTop.copy(alpha = 0.35f)
+                    )
+                    .border(
+                      width = if (isSelected || isToday) 1.dp else 0.5.dp,
+                      color = if (isSelected) tokens.accentText else tokens.wellBorder,
+                      shape = RoundedCornerShape(10.dp),
+                    )
+                    .clickable(role = Role.Button) { onSelectDate(dateKey) }
+                    .padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+              ) {
+                Text(
+                  text = "$dayNum",
+                  style = MaterialTheme.typography.labelSmall,
+                  color = if (isSelected || isToday) tokens.ink else tokens.inkMuted,
+                )
+                if (hasEntry) {
+                  Box(
+                    modifier =
+                      Modifier
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(tokens.accentText),
+                  )
+                }
+              }
+            }
+          }
+        }
+      }
+    }
   }
 }
 

@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.content.GroundingPrompt
+import com.example.data.content.IslamicContentCatalog
+import com.example.data.content.IslamicDailyEntry
 import com.example.data.content.MotivationQuote
 import com.example.data.content.OfflineMotivationCatalog
 import com.example.data.content.QuotePeriod
@@ -19,10 +21,12 @@ import com.example.data.local.SukoonDatabase
 import com.example.data.local.SukoonPreferences
 import com.example.data.local.SurfaceMode
 import com.example.data.repository.SukoonRepository
-import com.example.ui.theme.SukoonTab
+import com.example.ui.theme.SukoonDestination
 import com.example.util.PinSecurityHelper
+import com.example.util.ReminderScheduler
 import com.example.util.TtsAndFeedbackManager
 import java.util.Calendar
+import java.util.TimeZone
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,7 +59,9 @@ data class ExerciseTimerState(
 
 data class SukoonUiState(
   val isPreferencesLoaded: Boolean = false,
-  val currentTab: SukoonTab = SukoonTab.HOME,
+  val currentDestination: SukoonDestination = SukoonDestination.HOME,
+  val isSearchOpen: Boolean = false,
+  val searchQuery: String = "",
   val prefs: SukoonPreferences = SukoonPreferences(),
   val todayWellness: DailyWellnessEntity = DailyWellnessEntity(dateKey = SukoonDatabase.todayDateKey()),
   val recentWellness: List<DailyWellnessEntity> = emptyList(),
@@ -63,8 +69,8 @@ data class SukoonUiState(
   val medications: List<MedicationReminderEntity> = emptyList(),
   val journalEntries: List<JournalEntryEntity> = emptyList(),
   val favoriteQuoteIds: Set<String> = emptySet(),
-  val selectedPeriod: QuotePeriod =
-    if (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) < 17) QuotePeriod.MORNING else QuotePeriod.EVENING,
+  val isDaytime: Boolean = detectIsDaytime(),
+  val islamicDayOffset: Int = detectDayOfYear() - 1,
   val quoteIndex: Int = 0,
   val isSpeaking: Boolean = false,
   val breathing: BreathingState = BreathingState(),
@@ -73,8 +79,11 @@ data class SukoonUiState(
   val journalUnlockedInSession: Boolean = false,
   val statusBannerMessage: String? = null,
 ) {
+  val autoPeriod: QuotePeriod
+    get() = if (isDaytime) QuotePeriod.MORNING else QuotePeriod.EVENING
+
   val currentQuotesForPeriod: List<MotivationQuote>
-    get() = OfflineMotivationCatalog.quotes.filter { it.period == selectedPeriod }
+    get() = OfflineMotivationCatalog.quotes.filter { it.period == autoPeriod }
 
   val activeQuote: MotivationQuote
     get() {
@@ -83,14 +92,27 @@ data class SukoonUiState(
       else list[quoteIndex.mod(list.size)]
     }
 
+  val activeIslamicEntry: IslamicDailyEntry
+    get() = IslamicContentCatalog.entryForDay(islamicDayOffset)
+
   val personalWins: List<JournalEntryEntity>
     get() = journalEntries.filter { it.isPersonalWin }
 }
 
+private fun detectIsDaytime(): Boolean {
+  val hour = Calendar.getInstance(TimeZone.getDefault()).get(Calendar.HOUR_OF_DAY)
+  return hour in 5..17
+}
+
+private fun detectDayOfYear(): Int {
+  return Calendar.getInstance(TimeZone.getDefault()).get(Calendar.DAY_OF_YEAR)
+}
+
 private data class LocalTransientState(
-  val currentTab: SukoonTab = SukoonTab.HOME,
-  val selectedPeriod: QuotePeriod =
-    if (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) < 17) QuotePeriod.MORNING else QuotePeriod.EVENING,
+  val currentDestination: SukoonDestination = SukoonDestination.HOME,
+  val isSearchOpen: Boolean = false,
+  val searchQuery: String = "",
+  val islamicDayOffset: Int = detectDayOfYear() - 1,
   val quoteIndex: Int = 0,
   val breathing: BreathingState = BreathingState(),
   val exerciseTimer: ExerciseTimerState = ExerciseTimerState(),
@@ -138,7 +160,9 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
     ) { prefs, part1, part2, ui, speaking ->
       SukoonUiState(
         isPreferencesLoaded = true,
-        currentTab = ui.currentTab,
+        currentDestination = ui.currentDestination,
+        isSearchOpen = ui.isSearchOpen,
+        searchQuery = ui.searchQuery,
         prefs = prefs,
         todayWellness = part1.today ?: DailyWellnessEntity(dateKey = SukoonDatabase.todayDateKey()),
         recentWellness = part1.recent,
@@ -146,7 +170,8 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
         medications = part1.meds,
         journalEntries = part2.journal,
         favoriteQuoteIds = part2.favIds,
-        selectedPeriod = ui.selectedPeriod,
+        isDaytime = detectIsDaytime(),
+        islamicDayOffset = ui.islamicDayOffset,
         quoteIndex = ui.quoteIndex,
         isSpeaking = speaking,
         breathing = ui.breathing,
@@ -183,11 +208,40 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
     }
   }
 
-  fun selectTab(tab: SukoonTab) {
+  // Navigation & Search
+  fun navigateTo(destination: SukoonDestination) {
     feedback.vibrateGentle(uiState.value.prefs.hapticFeedback, 25L)
-    transient.value = transient.value.copy(currentTab = tab)
+    transient.value =
+      transient.value.copy(
+        currentDestination = destination,
+        isSearchOpen = false,
+        searchQuery = "",
+      )
   }
 
+  fun navigateBack() {
+    val backTarget =
+      when (transient.value.currentDestination) {
+        SukoonDestination.ABOUT_APP, SukoonDestination.PRIVACY_SECURITY -> SukoonDestination.SETTINGS
+        else -> SukoonDestination.HOME
+      }
+    transient.value = transient.value.copy(currentDestination = backTarget)
+  }
+
+  fun toggleSearch() {
+    val open = !transient.value.isSearchOpen
+    transient.value =
+      transient.value.copy(
+        isSearchOpen = open,
+        searchQuery = if (!open) "" else transient.value.searchQuery,
+      )
+  }
+
+  fun updateSearchQuery(query: String) {
+    transient.value = transient.value.copy(searchQuery = query)
+  }
+
+  // Settings & Accessibility
   fun toggleDarkLightMode() {
     val current = uiState.value.prefs.surfaceMode
     val next =
@@ -200,7 +254,12 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
   fun toggleLanguage() {
     val next = !uiState.value.prefs.isUrdu
     feedback.stopSpeaking()
-    viewModelScope.launch { prefsManager.setUrdu(next) }
+    viewModelScope.launch {
+      prefsManager.setUrdu(next)
+      if (uiState.value.prefs.notificationsEnabled) {
+        ReminderScheduler.scheduleThreeDailyReminders(getApplication(), isUrdu = next)
+      }
+    }
   }
 
   fun selectAccent(accent: AccentOption) {
@@ -233,14 +292,39 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
     viewModelScope.launch { prefsManager.setSimplifiedLayout(next) }
   }
 
-  fun selectQuotePeriod(period: QuotePeriod) {
-    feedback.stopSpeaking()
-    transient.value = transient.value.copy(selectedPeriod = period, quoteIndex = 0)
+  // Notifications
+  fun setNotificationsEnabled(enabled: Boolean) {
+    val app = getApplication<Application>()
+    val isUrdu = uiState.value.prefs.isUrdu
+    if (enabled) {
+      ReminderScheduler.scheduleThreeDailyReminders(app, isUrdu = isUrdu)
+    } else {
+      ReminderScheduler.cancelAllReminders(app)
+    }
+    viewModelScope.launch { prefsManager.setNotificationsEnabled(enabled) }
   }
 
+  fun sendSampleNotification() {
+    val app = getApplication<Application>()
+    ReminderScheduler.showTestNotification(app, isUrdu = uiState.value.prefs.isUrdu)
+  }
+
+  // Daily Islamic Inspiration & Motivation
   fun nextQuote() {
     feedback.stopSpeaking()
     transient.value = transient.value.copy(quoteIndex = transient.value.quoteIndex + 1)
+  }
+
+  fun nextIslamicDay() {
+    transient.value = transient.value.copy(islamicDayOffset = transient.value.islamicDayOffset + 1)
+  }
+
+  fun prevIslamicDay() {
+    transient.value = transient.value.copy(islamicDayOffset = transient.value.islamicDayOffset - 1)
+  }
+
+  fun selectIslamicDayIndex(dayIndex: Int) {
+    transient.value = transient.value.copy(islamicDayOffset = dayIndex)
   }
 
   fun toggleSpeakActiveQuote() {
@@ -288,6 +372,13 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
     transient.value = transient.value.copy(activeBoostPrompt = null)
   }
 
+  // Motivation Course
+  fun toggleLessonCompleted(lessonId: String) {
+    feedback.vibrateGentle(uiState.value.prefs.hapticFeedback, 35L)
+    viewModelScope.launch { prefsManager.toggleLessonCompleted(lessonId) }
+  }
+
+  // Breathing Timer
   fun toggleBreathingTimer() {
     if (transient.value.breathing.isRunning) {
       stopBreathingTimer()
@@ -562,6 +653,7 @@ class SukoonViewModel(application: Application) : AndroidViewModel(application) 
     stopBreathingTimer()
     stopExerciseTimer()
     feedback.stopSpeaking()
+    ReminderScheduler.cancelAllReminders(getApplication())
     viewModelScope.launch {
       repository.clearAllDatabaseData()
       prefsManager.resetAllPreferences()

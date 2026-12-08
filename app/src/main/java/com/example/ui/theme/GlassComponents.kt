@@ -1,6 +1,7 @@
 package com.example.ui.theme
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,24 +20,41 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AccessibilityNew
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Policy
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AccessibilityNew
 import androidx.compose.material.icons.outlined.Book
-import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,7 +65,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -56,17 +77,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.content.AppStrings
 import com.example.data.local.AccentOption
 import com.example.data.local.SukoonPreferences
 import com.example.data.local.SurfaceMode
 
-enum class SukoonTab {
+enum class SukoonDestination {
   HOME,
   DIARY,
   EXERCISE,
   MEDS,
   SETTINGS,
+  MEDITATION,
+  MOTIVATION_COURSE,
+  NOURISHMENT,
+  MOOD_HISTORY,
+  ISLAMIC_SERIES,
+  ABOUT_APP,
+  PRIVACY_SECURITY,
 }
 
 @Composable
@@ -204,12 +233,16 @@ fun SukoonHeader(
   title: String,
   subtitle: String? = null,
   strings: AppStrings,
-  prefs: SukoonPreferences,
-  onToggleLanguage: () -> Unit,
-  onToggleThemeMode: () -> Unit,
+  showBackButton: Boolean,
+  isSearchOpen: Boolean,
+  searchQuery: String,
+  onOpenDrawer: () -> Unit,
+  onNavigateBack: () -> Unit,
+  onToggleSearch: () -> Unit,
+  onSearchQueryChange: (String) -> Unit,
+  onSelectSearchDestination: (SukoonDestination) -> Unit,
 ) {
   val tokens = LocalSukoonTokens.current
-  val isLightMode = prefs.surfaceMode == SurfaceMode.TACTILE_LIGHT
   Surface(
     color = tokens.headerBg,
     shadowElevation = 4.dp,
@@ -221,12 +254,27 @@ fun SukoonHeader(
           Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
+        IconButton(
+          onClick = if (showBackButton) onNavigateBack else onOpenDrawer,
+          modifier =
+            Modifier
+              .defaultMinSize(48.dp, 48.dp)
+              .testTag(if (showBackButton) "header_back_button" else "header_drawer_button"),
+        ) {
+          Icon(
+            imageVector =
+              if (showBackButton) Icons.AutoMirrored.Filled.ArrowBack else Icons.Filled.Menu,
+            contentDescription = if (showBackButton) strings.backLabel else strings.menuLabel,
+            tint = tokens.accentText,
+          )
+        }
+
         Column(
-          modifier = Modifier.weight(1f).padding(end = 10.dp),
+          modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
           verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
           Text(
@@ -247,37 +295,79 @@ fun SukoonHeader(
           }
         }
 
-        Row(
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
-          verticalAlignment = Alignment.CenterVertically,
+        IconButton(
+          onClick = onToggleSearch,
+          modifier = Modifier.defaultMinSize(48.dp, 48.dp).testTag("header_search_button"),
         ) {
-          SukoonRaisedButton(
-            onClick = onToggleThemeMode,
-            testTagName = "theme_mode_toggle_button",
-            modifier =
-              Modifier.semantics {
-                contentDescription = if (isLightMode) strings.darkMode else strings.lightMode
-              },
-          ) {
-            Icon(
-              imageVector = if (isLightMode) Icons.Outlined.DarkMode else Icons.Outlined.LightMode,
-              contentDescription = if (isLightMode) strings.darkMode else strings.lightMode,
-              tint = tokens.accentText,
-              modifier = Modifier.size(20.dp),
-            )
-          }
-          SukoonRaisedButton(
-            onClick = onToggleLanguage,
-            testTagName = "language_toggle_button",
-          ) {
+          Icon(
+            imageVector = if (isSearchOpen) Icons.Filled.Close else Icons.Filled.Search,
+            contentDescription = strings.searchLabel,
+            tint = tokens.accentText,
+          )
+        }
+      }
+
+      if (isSearchOpen) {
+        Column(
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          OutlinedTextField(
+            value = searchQuery,
+            onValueChange = onSearchQueryChange,
+            placeholder = { Text(strings.searchHint) },
+            singleLine = true,
+            leadingIcon = {
+              Icon(imageVector = Icons.Filled.Search, contentDescription = null)
+            },
+            modifier = Modifier.fillMaxWidth().testTag("global_search_input"),
+          )
+
+          val targets =
+            listOf(
+              Triple(SukoonDestination.HOME, strings.pageHome, "home"),
+              Triple(SukoonDestination.ISLAMIC_SERIES, strings.browseIslamicSeries, "quran hadith islamic story"),
+              Triple(SukoonDestination.DIARY, strings.pageDiary, "diary journal calendar notes"),
+              Triple(SukoonDestination.MEDITATION, strings.pageMeditation, "meditation calm breathing grounding"),
+              Triple(SukoonDestination.EXERCISE, strings.pageExercise, "exercise stretch wheelchair"),
+              Triple(SukoonDestination.MOTIVATION_COURSE, strings.pageMotivationCourse, "motivation course lessons"),
+              Triple(SukoonDestination.NOURISHMENT, strings.pageNourishment, "nourishment nutrition bmi barakah protein vitamins"),
+              Triple(SukoonDestination.MOOD_HISTORY, strings.pageMoodHistory, "mood graph weekly history"),
+              Triple(SukoonDestination.MEDS, strings.pageMeds, "medications reminders"),
+              Triple(SukoonDestination.SETTINGS, strings.pageSettings, "settings theme language notifications"),
+              Triple(SukoonDestination.ABOUT_APP, strings.pageAboutApp, "about features version creator"),
+              Triple(SukoonDestination.PRIVACY_SECURITY, strings.pagePrivacySecurity, "privacy offline security backup"),
+            ).filter { (_, label, keywords) ->
+              searchQuery.isBlank() ||
+                label.contains(searchQuery, ignoreCase = true) ||
+                keywords.contains(searchQuery, ignoreCase = true)
+            }
+
+          if (targets.isEmpty()) {
             Text(
-              text = if (prefs.isUrdu) "EN" else "اردو",
-              style = MaterialTheme.typography.labelLarge,
-              color = tokens.ink,
+              text = strings.noSearchResults,
+              style = MaterialTheme.typography.bodyMedium,
+              color = tokens.inkMuted,
             )
+          } else {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+              targets.take(5).forEach { (dest, label, _) ->
+                SukoonRaisedButton(
+                  onClick = { onSelectSearchDestination(dest) },
+                  modifier = Modifier.fillMaxWidth(),
+                ) {
+                  Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = tokens.ink,
+                  )
+                }
+              }
+            }
           }
         }
       }
+
       Box(
         modifier =
           Modifier
@@ -286,6 +376,142 @@ fun SukoonHeader(
             .background(tokens.cardBorder)
       )
     }
+  }
+}
+
+@Composable
+fun SukoonDrawerSheet(
+  currentDestination: SukoonDestination,
+  strings: AppStrings,
+  prefs: SukoonPreferences,
+  onSelectDestination: (SukoonDestination) -> Unit,
+) {
+  val tokens = LocalSukoonTokens.current
+  val drawerItems =
+    listOf(
+      Triple(SukoonDestination.HOME, strings.pageHome, Icons.Filled.Home),
+      Triple(SukoonDestination.DIARY, strings.pageDiary, Icons.Filled.Book),
+      Triple(SukoonDestination.MEDITATION, strings.pageMeditation, Icons.Filled.SelfImprovement),
+      Triple(SukoonDestination.EXERCISE, strings.pageExercise, Icons.Filled.AccessibilityNew),
+      Triple(SukoonDestination.MOTIVATION_COURSE, strings.pageMotivationCourse, Icons.Filled.School),
+      Triple(SukoonDestination.NOURISHMENT, strings.pageNourishment, Icons.Filled.Restaurant),
+      Triple(SukoonDestination.MOOD_HISTORY, strings.pageMoodHistory, Icons.Filled.Insights),
+      Triple(SukoonDestination.ISLAMIC_SERIES, strings.browseIslamicSeries, Icons.AutoMirrored.Filled.MenuBook),
+      Triple(SukoonDestination.MEDS, strings.pageMeds, Icons.Filled.Medication),
+      Triple(SukoonDestination.SETTINGS, strings.pageSettings, Icons.Filled.Settings),
+      Triple(SukoonDestination.ABOUT_APP, strings.pageAboutApp, Icons.Filled.Info),
+      Triple(SukoonDestination.PRIVACY_SECURITY, strings.pagePrivacySecurity, Icons.Filled.Policy),
+    )
+
+  ModalDrawerSheet(
+    drawerContainerColor = tokens.headerBg,
+    drawerContentColor = tokens.ink,
+  ) {
+    Column(
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .verticalScroll(rememberScrollState())
+          .statusBarsPadding()
+          .navigationBarsPadding()
+          .padding(horizontal = 16.dp, vertical = 14.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.padding(bottom = 6.dp),
+      ) {
+        Image(
+          painter = painterResource(id = R.drawable.img_sukoon_logo_1796648302744),
+          contentDescription = strings.appTitle,
+          contentScale = ContentScale.Crop,
+          modifier =
+            Modifier
+              .size(48.dp)
+              .clip(RoundedCornerShape(12.dp))
+              .border(1.dp, tokens.cardBorder, RoundedCornerShape(12.dp)),
+        )
+        Column {
+          Text(
+            text = strings.appTitle,
+            style = MaterialTheme.typography.titleMedium,
+            color = tokens.ink,
+          )
+          Text(
+            text = prefs.userName.ifBlank { strings.companionTagline },
+            style = MaterialTheme.typography.labelSmall,
+            color = tokens.accentText,
+          )
+        }
+      }
+
+      HorizontalDivider(color = tokens.cardBorder)
+
+      drawerItems.forEach { (dest, label, icon) ->
+        DrawerNavRow(
+          label = label,
+          icon = icon,
+          selected = dest == currentDestination,
+          testTag = "drawer_item_${dest.name.lowercase()}",
+          onClick = { onSelectDestination(dest) },
+        )
+      }
+
+      HorizontalDivider(color = tokens.cardBorder, modifier = Modifier.padding(top = 6.dp))
+      Text(
+        text = "${strings.creatorName} • ${strings.creatorContactNumber}",
+        style = MaterialTheme.typography.labelSmall,
+        color = tokens.inkMuted,
+        modifier = Modifier.padding(top = 4.dp),
+      )
+    }
+  }
+}
+
+@Composable
+private fun DrawerNavRow(
+  label: String,
+  icon: ImageVector,
+  selected: Boolean,
+  testTag: String,
+  onClick: () -> Unit,
+) {
+  val tokens = LocalSukoonTokens.current
+  val shape = RoundedCornerShape(14.dp)
+  Row(
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .testTag(testTag)
+        .defaultMinSize(minHeight = 48.dp)
+        .clip(shape)
+        .then(
+          if (selected) {
+            Modifier
+              .background(Brush.verticalGradient(listOf(tokens.wellTop, tokens.wellBottom)), shape)
+              .border(1.dp, tokens.accentText.copy(alpha = 0.7f), shape)
+          } else {
+            Modifier
+          }
+        )
+        .clickable(role = Role.Button, onClick = onClick)
+        .padding(horizontal = 12.dp, vertical = 10.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    Icon(
+      imageVector = icon,
+      contentDescription = null,
+      tint = if (selected) tokens.accentText else tokens.inkMuted,
+      modifier = Modifier.size(20.dp),
+    )
+    Text(
+      text = label,
+      style = MaterialTheme.typography.labelLarge,
+      color = if (selected) tokens.ink else tokens.inkMuted,
+      modifier = Modifier.weight(1f),
+    )
   }
 }
 
@@ -359,10 +585,10 @@ fun AccentJewelPicker(
 
 @Composable
 fun SukoonBottomNav(
-  currentTab: SukoonTab,
+  currentDestination: SukoonDestination,
   strings: AppStrings,
   isUrdu: Boolean,
-  onSelectTab: (SukoonTab) -> Unit,
+  onSelectDestination: (SukoonDestination) -> Unit,
 ) {
   val tokens = LocalSukoonTokens.current
   Box(
@@ -387,32 +613,32 @@ fun SukoonBottomNav(
       ) {
         val items =
           listOf(
-            Triple(SukoonTab.HOME, strings.tabHome, Pair(Icons.Filled.Home, Icons.Outlined.Home)),
-            Triple(SukoonTab.DIARY, strings.tabDiary, Pair(Icons.Filled.Book, Icons.Outlined.Book)),
+            Triple(SukoonDestination.HOME, strings.tabHome, Pair(Icons.Filled.Home, Icons.Outlined.Home)),
+            Triple(SukoonDestination.DIARY, strings.tabDiary, Pair(Icons.Filled.Book, Icons.Outlined.Book)),
             Triple(
-              SukoonTab.EXERCISE,
+              SukoonDestination.EXERCISE,
               strings.tabExercise,
               Pair(Icons.Filled.AccessibilityNew, Icons.Outlined.AccessibilityNew),
             ),
             Triple(
-              SukoonTab.MEDS,
+              SukoonDestination.MEDS,
               strings.tabMeds,
               Pair(Icons.Filled.Medication, Icons.Outlined.Medication),
             ),
             Triple(
-              SukoonTab.SETTINGS,
+              SukoonDestination.SETTINGS,
               strings.tabSettings,
               Pair(Icons.Filled.Settings, Icons.Outlined.Settings),
             ),
           )
-        items.forEach { (tab, label, icons) ->
-          val selected = tab == currentTab
+        items.forEach { (dest, label, icons) ->
+          val selected = dest == currentDestination
           val shape = RoundedCornerShape(16.dp)
           Column(
             modifier =
               Modifier
                 .weight(1f)
-                .testTag("nav_tab_${tab.name.lowercase()}")
+                .testTag("nav_tab_${dest.name.lowercase()}")
                 .defaultMinSize(minHeight = 56.dp)
                 .clip(shape)
                 .then(
@@ -427,7 +653,7 @@ fun SukoonBottomNav(
                     Modifier
                   }
                 )
-                .clickable(role = Role.Tab) { onSelectTab(tab) }
+                .clickable(role = Role.Tab) { onSelectDestination(dest) }
                 .padding(vertical = 7.dp, horizontal = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -49,6 +50,8 @@ data class SukoonPreferences(
   val pinEnabled: Boolean = false,
   val pinHash: String = "",
   val ttsSpeed: Float = 1.0f,
+  val notificationsEnabled: Boolean = false,
+  val completedLessonIds: Set<String> = emptySet(),
 )
 
 class PreferencesManager(private val context: Context) {
@@ -70,6 +73,8 @@ class PreferencesManager(private val context: Context) {
     val PIN_ENABLED = booleanPreferencesKey("pin_enabled")
     val PIN_HASH = stringPreferencesKey("pin_hash")
     val TTS_SPEED = floatPreferencesKey("tts_speed")
+    val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
+    val COMPLETED_LESSONS = stringSetPreferencesKey("completed_lessons")
   }
 
   val preferencesFlow: Flow<SukoonPreferences> =
@@ -97,6 +102,8 @@ class PreferencesManager(private val context: Context) {
         pinEnabled = prefs[Keys.PIN_ENABLED] ?: false,
         pinHash = prefs[Keys.PIN_HASH] ?: "",
         ttsSpeed = prefs[Keys.TTS_SPEED] ?: 1.0f,
+        notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: false,
+        completedLessonIds = prefs[Keys.COMPLETED_LESSONS] ?: emptySet(),
       )
     }
 
@@ -116,7 +123,6 @@ class PreferencesManager(private val context: Context) {
       it[Keys.HEALTH_CONDITION_NOTE] = healthNote.trim()
       it[Keys.ACCESSIBILITY_CATEGORY] = category.key
       it[Keys.PROFILE_COMPLETED] = true
-      // Smart accessibility defaults based on chosen category
       when (category) {
         AccessibilityCategory.BLIND_LOW_VISION -> {
           it[Keys.LARGE_TEXT] = true
@@ -168,6 +174,18 @@ class PreferencesManager(private val context: Context) {
 
   suspend fun setTtsSpeed(speed: Float) {
     context.dataStore.edit { it[Keys.TTS_SPEED] = speed }
+  }
+
+  suspend fun setNotificationsEnabled(enabled: Boolean) {
+    context.dataStore.edit { it[Keys.NOTIFICATIONS_ENABLED] = enabled }
+  }
+
+  suspend fun toggleLessonCompleted(lessonId: String) {
+    context.dataStore.edit { prefs ->
+      val current = prefs[Keys.COMPLETED_LESSONS] ?: emptySet()
+      prefs[Keys.COMPLETED_LESSONS] =
+        if (lessonId in current) current - lessonId else current + lessonId
+    }
   }
 
   suspend fun resetAllPreferences() {

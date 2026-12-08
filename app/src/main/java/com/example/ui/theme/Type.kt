@@ -13,20 +13,23 @@ val NotoSansFamily = FontFamily(Font(R.font.noto_sans, FontWeight.Normal))
 // Authentic Noto Nastaliq Urdu font for Urdu script with generous vertical lineHeight
 val NotoNastaliqUrduFamily = FontFamily(Font(R.font.noto_nastaliq_urdu, FontWeight.Normal))
 
+// Clean Noto Sans Arabic font for Quranic verses and Hadiths in Arabic script
+val NotoSansArabicFamily = FontFamily(Font(R.font.noto_sans_arabic, FontWeight.Normal))
+
 val SourceCodeProFamily = FontFamily(Font(R.font.source_code_pro, FontWeight.Medium))
 
 fun buildSukoonTypography(isUrdu: Boolean, largeText: Boolean): Typography {
-  val scale = if (largeText) 1.16f else 1.0f
+  val scale = if (largeText) 1.15f else 1.0f
   val baseFamily = if (isUrdu) NotoNastaliqUrduFamily else NotoSansFamily
-  val lineMultiplier = if (isUrdu) 1.9f else 1.4f
+  val lineMultiplier = if (isUrdu) 1.95f else 1.42f
 
   return Typography(
     displaySmall =
       TextStyle(
         fontFamily = SourceCodeProFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = (28f * scale).sp,
-        lineHeight = (36f * scale).sp,
+        fontSize = (26f * scale).sp,
+        lineHeight = (34f * scale).sp,
         letterSpacing = (-0.25).sp,
         fontFeatureSettings = "tnum",
       ),
@@ -56,14 +59,14 @@ fun buildSukoonTypography(isUrdu: Boolean, largeText: Boolean): Typography {
         fontFamily = baseFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = (13.5f * scale).sp,
-        lineHeight = (13.5f * scale * (if (isUrdu) 1.75f else 1.35f)).sp,
+        lineHeight = (13.5f * scale * (if (isUrdu) 1.8f else 1.38f)).sp,
       ),
     labelSmall =
       TextStyle(
         fontFamily = baseFamily,
         fontWeight = FontWeight.Medium,
         fontSize = (11.5f * scale).sp,
-        lineHeight = (11.5f * scale * (if (isUrdu) 1.65f else 1.3f)).sp,
+        lineHeight = (11.5f * scale * (if (isUrdu) 1.7f else 1.35f)).sp,
       ),
   )
 }

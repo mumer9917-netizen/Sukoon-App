@@ -16,13 +16,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -99,6 +99,16 @@ fun ExerciseScreen(
           Text(
             text = "${state.todayWellness.stretchMinutes}m",
             style = MaterialTheme.typography.titleMedium,
+            color = tokens.accentText,
+          )
+        }
+      }
+
+      if (state.prefs.healthConditionNote.isNotBlank()) {
+        SukoonWell(modifier = Modifier.fillMaxWidth()) {
+          Text(
+            text = "${strings.healthConditionLabel}: ${state.prefs.healthConditionNote}",
+            style = MaterialTheme.typography.labelSmall,
             color = tokens.accentText,
           )
         }
@@ -284,7 +294,7 @@ fun ExerciseScreen(
               testTagName = "exercise_speak_${exercise.id}",
             ) {
               Icon(
-                imageVector = Icons.Filled.VolumeUp,
+                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                 contentDescription = strings.readStepsAloud,
                 tint = tokens.accentText,
                 modifier = Modifier.size(18.dp),

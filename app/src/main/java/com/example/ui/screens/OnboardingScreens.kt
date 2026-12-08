@@ -23,7 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Accessible
+import androidx.compose.material.icons.automirrored.filled.Accessible
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ClosedCaption
@@ -472,7 +472,7 @@ fun AccessibilityCategorySelector(
       ),
       Triple(
         AccessibilityCategory.PHYSICAL_WHEELCHAIR,
-        Triple(strings.catWheelchairTitle, strings.catWheelchairDesc, Icons.Filled.Accessible),
+        Triple(strings.catWheelchairTitle, strings.catWheelchairDesc, Icons.AutoMirrored.Filled.Accessible),
         "category_physical_wheelchair",
       ),
       Triple(

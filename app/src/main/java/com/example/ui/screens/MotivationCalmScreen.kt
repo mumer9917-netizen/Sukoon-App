@@ -9,10 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,7 +35,6 @@ import com.example.ui.viewmodel.SukoonUiState
 fun MotivationCalmScreen(
   state: SukoonUiState,
   strings: AppStrings,
-  onSelectPeriod: (QuotePeriod) -> Unit,
   onNextQuote: () -> Unit,
   onToggleSpeak: () -> Unit,
   onToggleBreathing: () -> Unit,
@@ -56,25 +55,11 @@ fun MotivationCalmScreen(
     verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
     SukoonCard {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-      ) {
-        SukoonRaisedButton(
-          onClick = { onSelectPeriod(QuotePeriod.MORNING) },
-          selected = state.selectedPeriod == QuotePeriod.MORNING,
-          modifier = Modifier.weight(1f),
-        ) {
-          Text(strings.morning, style = MaterialTheme.typography.labelLarge, color = tokens.ink)
-        }
-        SukoonRaisedButton(
-          onClick = { onSelectPeriod(QuotePeriod.EVENING) },
-          selected = state.selectedPeriod == QuotePeriod.EVENING,
-          modifier = Modifier.weight(1f),
-        ) {
-          Text(strings.evening, style = MaterialTheme.typography.labelLarge, color = tokens.ink)
-        }
-      }
+      Text(
+        text = if (state.autoPeriod == QuotePeriod.MORNING) strings.morning else strings.evening,
+        style = MaterialTheme.typography.labelSmall,
+        color = tokens.accentText,
+      )
 
       SukoonWell(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
         Text(
@@ -93,7 +78,7 @@ fun MotivationCalmScreen(
           modifier = Modifier.weight(1f),
         ) {
           Icon(
-            imageVector = if (state.isSpeaking) Icons.Filled.Stop else Icons.Filled.VolumeUp,
+            imageVector = if (state.isSpeaking) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
             contentDescription = strings.listen,
             tint = tokens.onPrimary,
             modifier = Modifier.size(18.dp),

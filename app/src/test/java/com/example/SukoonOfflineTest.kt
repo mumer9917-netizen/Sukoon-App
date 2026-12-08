@@ -1,6 +1,9 @@
 package com.example
 
 import com.example.data.content.BilingualStrings
+import com.example.data.content.IslamicContentCatalog
+import com.example.data.content.MotivationCourseCatalog
+import com.example.data.content.NutritionAndBmiCatalog
 import com.example.data.content.OfflineMotivationCatalog
 import com.example.data.content.PrivacyPolicyContent
 import com.example.data.content.QuotePeriod
@@ -9,6 +12,7 @@ import com.example.data.local.AccessibilityCategory
 import com.example.util.PinSecurityHelper
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -32,6 +36,42 @@ class SukoonOfflineTest {
       assertTrue(q.textUr.isNotBlank())
     }
     assertTrue(OfflineMotivationCatalog.groundingPrompts.size >= 3)
+  }
+
+  @Test
+  fun islamicContentCatalog_provides31DaysWithArabicAndBilingualFields() {
+    assertTrue(IslamicContentCatalog.entries.size >= 31)
+    IslamicContentCatalog.entries.forEach { entry ->
+      assertTrue(entry.arabicText.isNotBlank())
+      assertTrue(entry.titleEn.isNotBlank())
+      assertTrue(entry.titleUr.isNotBlank())
+      assertTrue(entry.bodyEn.isNotBlank())
+      assertTrue(entry.bodyUr.isNotBlank())
+      assertTrue(entry.reflectionEn.isNotBlank())
+      assertTrue(entry.reflectionUr.isNotBlank())
+    }
+  }
+
+  @Test
+  fun motivationCourse_providesSixBilingualLessons() {
+    assertTrue(MotivationCourseCatalog.lessons.size >= 6)
+    MotivationCourseCatalog.lessons.forEach { lesson ->
+      assertTrue(lesson.titleEn.isNotBlank())
+      assertTrue(lesson.titleUr.isNotBlank())
+      assertTrue(lesson.summaryEn.isNotBlank())
+      assertTrue(lesson.summaryUr.isNotBlank())
+      assertTrue(lesson.actionStepEn.isNotBlank())
+      assertTrue(lesson.actionStepUr.isNotBlank())
+    }
+  }
+
+  @Test
+  fun nutritionAndBmiCatalog_calculatesBmiAndCoversCoreNutrients() {
+    val bmi = NutritionAndBmiCatalog.calculateBmi(70f, 175f)
+    assertNotNull(bmi)
+    assertEquals(22.86f, bmi!!, 0.1f)
+    assertTrue(NutritionAndBmiCatalog.nutrientGroups.size >= 5)
+    assertTrue(NutritionAndBmiCatalog.internationalBmiChart.size >= 6)
   }
 
   @Test
@@ -62,13 +102,15 @@ class SukoonOfflineTest {
   }
 
   @Test
-  fun bilingualStrings_provideCleanFiveTabLabelsAndCompanionCopy() {
+  fun bilingualStrings_provideStrictSingleLanguageLabelsAndAttribution() {
     assertEquals("Home", BilingualStrings.English.tabHome)
     assertEquals("Diary", BilingualStrings.English.tabDiary)
     assertEquals("Exercise", BilingualStrings.English.tabExercise)
     assertEquals("Meds", BilingualStrings.English.tabMeds)
     assertEquals("Settings", BilingualStrings.English.tabSettings)
     assertEquals("Personal Diary", BilingualStrings.English.personalDiary)
+    assertEquals("Muhammad Aliyaan Umar", BilingualStrings.English.creatorName)
+    assertEquals("03402713000", BilingualStrings.English.creatorContactNumber)
 
     assertTrue(BilingualStrings.Urdu.tabHome.isNotBlank())
     assertTrue(BilingualStrings.Urdu.tabDiary.isNotBlank())
@@ -77,5 +119,8 @@ class SukoonOfflineTest {
     assertTrue(BilingualStrings.Urdu.tabSettings.isNotBlank())
     assertTrue(BilingualStrings.Urdu.personalDiary.isNotBlank())
     assertTrue(BilingualStrings.Urdu.medsBanner.isNotBlank())
+    assertEquals("03402713000", BilingualStrings.Urdu.creatorContactNumber)
+    assertFalse(BilingualStrings.Urdu.appTitle.contains("Sukoon"))
+    assertFalse(BilingualStrings.English.appTitle.contains("سکون"))
   }
 }

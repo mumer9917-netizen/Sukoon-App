@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.Manifest
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -17,16 +19,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.OfflinePin
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.SaveAlt
@@ -34,7 +39,6 @@ import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.ViewAgenda
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -61,7 +65,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.content.AppStrings
-import com.example.data.content.PrivacyPolicyContent
 import com.example.data.local.AccentOption
 import com.example.data.local.AccessibilityCategory
 import com.example.data.local.SukoonDatabase
@@ -69,10 +72,12 @@ import com.example.data.local.SurfaceMode
 import com.example.ui.theme.AccentJewelPicker
 import com.example.ui.theme.LocalSukoonTokens
 import com.example.ui.theme.SukoonCard
+import com.example.ui.theme.SukoonDestination
 import com.example.ui.theme.SukoonPrimaryButton
 import com.example.ui.theme.SukoonRaisedButton
 import com.example.ui.theme.SukoonWell
 import com.example.ui.viewmodel.SukoonUiState
+import com.example.util.ReminderScheduler
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -83,6 +88,7 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
   state: SukoonUiState,
   strings: AppStrings,
+  onNavigate: (SukoonDestination) -> Unit,
   onSaveProfile: (name: String, dob: String, healthNote: String, category: AccessibilityCategory) -> Unit,
   onSelectSurfaceMode: (SurfaceMode) -> Unit,
   onSelectAccent: (AccentOption) -> Unit,
@@ -92,12 +98,14 @@ fun SettingsScreen(
   onToggleHaptics: () -> Unit,
   onToggleSimplified: () -> Unit,
   onSetTtsSpeed: (Float) -> Unit,
+  onSetNotificationsEnabled: (Boolean) -> Unit,
+  onSendSampleNotification: () -> Unit,
   onEnablePin: (String) -> Unit,
   onDisablePin: () -> Unit,
   buildBackupJson: suspend () -> String,
   onRestoreBackupJson: (String) -> Unit,
   onResetAllData: () -> Unit,
-  onShowStatus: (String) -> Unit,
+  onShowStatus: (String?) -> Unit,
 ) {
   val tokens = LocalSukoonTokens.current
   val prefs = state.prefs
@@ -107,8 +115,21 @@ fun SettingsScreen(
 
   var showEditProfileDialog by remember { mutableStateOf(false) }
   var showSetPinDialog by remember { mutableStateOf(false) }
-  var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
   var showResetConfirmDialog by remember { mutableStateOf(false) }
+  var hasNotifPermission by remember {
+    mutableStateOf(ReminderScheduler.hasNotificationPermission(context))
+  }
+
+  val notifPermissionLauncher =
+    rememberLauncherForActivityResult(
+      contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+      hasNotifPermission = granted || ReminderScheduler.hasNotificationPermission(context)
+      if (hasNotifPermission) {
+        onSetNotificationsEnabled(true)
+        onShowStatus(strings.notificationsActive)
+      }
+    }
 
   val exportLauncher =
     rememberLauncherForActivityResult(
@@ -162,7 +183,7 @@ fun SettingsScreen(
       }
     }
 
-    // 1. Brand Logo & Profile Overview Card
+    // 1. Brand Logo & Overview Card (Strict Single-Language Title)
     SukoonCard {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -171,17 +192,17 @@ fun SettingsScreen(
       ) {
         Image(
           painter = painterResource(id = R.drawable.img_sukoon_logo_1796648302744),
-          contentDescription = "Sukoon",
+          contentDescription = strings.appTitle,
           contentScale = ContentScale.Crop,
           modifier =
             Modifier
-              .size(60.dp)
-              .clip(RoundedCornerShape(16.dp))
-              .border(1.dp, tokens.cardBorder, RoundedCornerShape(16.dp)),
+              .size(56.dp)
+              .clip(RoundedCornerShape(14.dp))
+              .border(1.dp, tokens.cardBorder, RoundedCornerShape(14.dp)),
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
           Text(
-            text = "Sukoon • سکون",
+            text = strings.appTitle,
             style = MaterialTheme.typography.titleMedium,
             color = tokens.ink,
           )
@@ -194,7 +215,7 @@ fun SettingsScreen(
       }
     }
 
-    // 2. Personal Profile & Accessibility Category (Editable Anytime)
+    // 2. Personal Profile & Accessibility Category
     SukoonCard {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -264,14 +285,13 @@ fun SettingsScreen(
       }
     }
 
-    // 3. Light / Dark / High Contrast Theme & Accent
+    // 3. Light / Dark / High Contrast Theme & Accent Picker
     SukoonCard {
       Text(
         text = strings.appearanceSection,
         style = MaterialTheme.typography.titleMedium,
         color = tokens.ink,
       )
-
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -463,7 +483,7 @@ fun SettingsScreen(
           modifier = Modifier.weight(1f),
         ) {
           Icon(
-            imageVector = Icons.Filled.VolumeUp,
+            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
             contentDescription = null,
             tint = if (prefs.audioFeedback) tokens.accentText else tokens.inkMuted,
             modifier = Modifier.size(18.dp),
@@ -524,36 +544,103 @@ fun SettingsScreen(
       }
     }
 
-    // 5. Privacy & Local Backup (Offline storage badge moved neatly here)
+    // 5. Daily Wellness Reminders (3 Automated Local Notifications)
     SukoonCard {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = strings.notificationsSection,
+          style = MaterialTheme.typography.titleMedium,
+          color = tokens.ink,
+          modifier = Modifier.weight(1f),
+        )
+        Icon(
+          imageVector =
+            if (prefs.notificationsEnabled && hasNotifPermission)
+              Icons.Filled.NotificationsActive
+            else Icons.Filled.Notifications,
+          contentDescription = strings.notificationsSection,
+          tint = tokens.accentText,
+          modifier = Modifier.size(20.dp),
+        )
+      }
+
       Text(
-        text = strings.privacyBackupSection,
-        style = MaterialTheme.typography.titleMedium,
-        color = tokens.ink,
+        text = strings.threeDailyRemindersDesc,
+        style = MaterialTheme.typography.bodyMedium,
+        color = tokens.inkMuted,
       )
 
       SukoonWell(modifier = Modifier.fillMaxWidth()) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Text(strings.reminderMorningLabel, style = MaterialTheme.typography.labelSmall, color = tokens.ink)
+        Text(strings.reminderAfternoonLabel, style = MaterialTheme.typography.labelSmall, color = tokens.ink)
+        Text(strings.reminderEveningLabel, style = MaterialTheme.typography.labelSmall, color = tokens.ink)
+      }
+
+      val remindersReady = prefs.notificationsEnabled && hasNotifPermission
+      SukoonPrimaryButton(
+        onClick = {
+          if (remindersReady) {
+            onSetNotificationsEnabled(false)
+          } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotifPermission) {
+            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+          } else {
+            onSetNotificationsEnabled(true)
+            onShowStatus(strings.notificationsActive)
+          }
+        },
+        testTagName = "settings_notifications_toggle",
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Text(
+          text = if (remindersReady) strings.notificationsActive else strings.allowNotifications,
+          style = MaterialTheme.typography.labelLarge,
+          color = tokens.onPrimary,
+        )
+      }
+
+      if (remindersReady) {
+        SukoonRaisedButton(
+          onClick = onSendSampleNotification,
+          testTagName = "settings_send_test_notification",
+          modifier = Modifier.fillMaxWidth(),
         ) {
-          Icon(
-            imageVector = Icons.Filled.OfflinePin,
-            contentDescription = null,
-            tint = tokens.accentText,
-            modifier = Modifier.size(20.dp),
-          )
           Text(
-            text = strings.offlinePrivacyInfo,
-            style = MaterialTheme.typography.labelSmall,
+            text = strings.sendSampleNotification,
+            style = MaterialTheme.typography.labelLarge,
             color = tokens.ink,
           )
         }
       }
+    }
+
+    // 6. Dedicated Settings Sub-Pages + Backup & Reset
+    SukoonCard {
+      SukoonRaisedButton(
+        onClick = { onNavigate(SukoonDestination.ABOUT_APP) },
+        testTagName = "settings_open_about_app",
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        Icon(
+          imageVector = Icons.Filled.Info,
+          contentDescription = null,
+          tint = tokens.accentText,
+          modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+          text = strings.pageAboutApp,
+          style = MaterialTheme.typography.labelLarge,
+          color = tokens.ink,
+        )
+      }
 
       SukoonRaisedButton(
-        onClick = { showPrivacyPolicyDialog = true },
-        testTagName = "settings_view_privacy_policy",
+        onClick = { onNavigate(SukoonDestination.PRIVACY_SECURITY) },
+        testTagName = "settings_open_privacy_security",
         modifier = Modifier.fillMaxWidth(),
       ) {
         Icon(
@@ -564,7 +651,7 @@ fun SettingsScreen(
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-          text = strings.viewPrivacyPolicy,
+          text = strings.pagePrivacySecurity,
           style = MaterialTheme.typography.labelLarge,
           color = tokens.ink,
         )
@@ -760,36 +847,6 @@ fun SettingsScreen(
     }
   }
 
-  // View Privacy Policy Dialog
-  if (showPrivacyPolicyDialog) {
-    AlertDialog(
-      onDismissRequest = { showPrivacyPolicyDialog = false },
-      title = { Text(strings.privacySubtitle) },
-      text = {
-        Column(
-          modifier = Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
-          verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-          PrivacyPolicyContent.sections.forEach { sec ->
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-              Text(
-                text = if (isUrdu) sec.titleUr else sec.titleEn,
-                style = MaterialTheme.typography.titleMedium,
-              )
-              Text(
-                text = if (isUrdu) sec.bodyUr else sec.bodyEn,
-                style = MaterialTheme.typography.bodyMedium,
-              )
-            }
-          }
-        }
-      },
-      confirmButton = {
-        TextButton(onClick = { showPrivacyPolicyDialog = false }) { Text(strings.save) }
-      },
-    )
-  }
-
   // Set 4-Digit PIN Dialog
   if (showSetPinDialog) {
     var pinInput by remember { mutableStateOf("") }
@@ -804,7 +861,7 @@ fun SettingsScreen(
             onValueChange = { next ->
               if (next.length <= 4 && next.all { it.isDigit() }) pinInput = next
             },
-            label = { Text("PIN (4 digits)") },
+            label = { Text(strings.enter4Digits) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
           )
